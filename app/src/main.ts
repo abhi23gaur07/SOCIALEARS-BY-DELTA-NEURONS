@@ -142,7 +142,7 @@ function renderShell() {
 
       <div class="card">
         <div class="card-header">
-          <div class="card-title">Trained AI/ML Model & Unseen-Signer Proof</div>
+          <div class="card-title">Trained AI/ML Model, Phone Profile & Supported Signs</div>
         </div>
         <table class="stats-table" id="modelStatsTable">
           <tbody>
@@ -150,6 +150,7 @@ function renderShell() {
             <tr><th>Loading...</th><td>Reading isl_bundle.json</td></tr>
           </tbody>
         </table>
+        <div id="supportedSignsPanel"></div>
       </div>
     </section>
   `;
@@ -193,18 +194,75 @@ function renderModelStats() {
   const wer = typeof m.wer === "number" ? `${(m.wer * 100).toFixed(1)}%` : "--";
   const sentAcc = typeof m.sentence_acc === "number" ? `${(m.sentence_acc * 100).toFixed(1)}%` : "--";
   const modAcc = typeof m.modality_acc === "number" ? `${(m.modality_acc * 100).toFixed(1)}%` : "--";
+  const realSigns = (b.builtin_prototypes ?? []).map((p) => p.gloss);
+  const targetPhone = mobileEcoMode
+    ? "Android Mid-Range Active (Eco 18fps / 320p, <1s target)"
+    : "Mid-Range Android Ready (Snapdragon 680 / 6-Series Eco Mode)";
 
   table.innerHTML = `
     <tbody>
       <tr><th>Architecture</th><td>Dual-Head MS-TCN + Bi-GRU + CTC (204-dim)</td></tr>
-      <tr><th>Supported Vocabulary</th><td>${b.glosses.length - 1} ISL glosses | ${b.grammar_templates.length} sentence templates</td></tr>
-      <tr><th>Data Source</th><td>${m.data_source ?? "unknown"}</td></tr>
+      <tr><th>Supported Vocabulary</th><td>${b.glosses.length - 1} ISL glosses (${realSigns.length} real-video) | ${b.grammar_templates.length} sentences</td></tr>
+      <tr><th>Phone Profile & Budget</th><td>${targetPhone}</td></tr>
       <tr><th>Unseen-Signer Split</th><td>${(m.unseen_test_signers ?? []).join(", ") || "N/A"}</td></tr>
       <tr><th>Unseen WER / Sent Acc</th><td>${wer} WER | ${sentAcc} Sentence Acc</td></tr>
       <tr><th>Facial Modality Acc</th><td>${modAcc} (Statement / Yes-No / WH / Neg)</td></tr>
       <tr><th>Training Hardware</th><td>${m.device ?? "Local"} (${b.onnx_size_mb ?? "?"} MB ONNX)</td></tr>
     </tbody>
   `;
+
+  const panel = document.getElementById("supportedSignsPanel")!;
+  const allGlosses = b.glosses.filter((g) => g !== "<BLANK>");
+  const realSet = new Set(realSigns);
+
+  panel.innerHTML = `
+    <input id="signFilterInput" class="text-input" style="width:100%;margin-top:8px;padding:6px 10px;font-size:12px;" placeholder="Filter ${allGlosses.length} signs or ${b.grammar_templates.length} sentences (e.g. FEVER, COUGH, AADHAAR)..." />
+    <details class="proof-details" open>
+      <summary>Supported Signs (${allGlosses.length}) — Green = Real Uploaded-Video Landmarks (${realSigns.length})</summary>
+      <div id="supportedGlossChips" class="chip-list"></div>
+    </details>
+    <details class="proof-details">
+      <summary>Supported Sentences (${b.grammar_templates.length}) — Click any sentence to sign via 3D Avatar</summary>
+      <div id="supportedSentenceList" class="sentence-list"></div>
+    </details>
+  `;
+
+  const renderFiltered = (query: string) => {
+    const q = query.trim().toUpperCase();
+    const glossChips = document.getElementById("supportedGlossChips")!;
+    const filteredGlosses = q ? allGlosses.filter((g) => g.includes(q)) : allGlosses;
+    glossChips.innerHTML = filteredGlosses
+      .map((g) => `<button class="sign-pill ${realSet.has(g) ? "real-video" : ""}" data-gloss="${g}" title="${realSet.has(g) ? "Real-video trained ISL sign" : "Supported ISL gloss"}">${g}</button>`)
+      .join("");
+    glossChips.querySelectorAll<HTMLButtonElement>(".sign-pill").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const g = btn.dataset.gloss ?? "";
+        if (!g) return;
+        avatar?.playGlossSequence([g], "STATEMENT");
+        document.getElementById("avatarGlosses")!.innerHTML = `<span class="gloss-chip">${g}</span><span class="modality-chip">SIGN PREVIEW</span>`;
+        document.getElementById("avatarCaption")!.textContent = `Previewing ISL sign: ${g}`;
+      });
+    });
+
+    const sentList = document.getElementById("supportedSentenceList")!;
+    const filteredTpls = q
+      ? b.grammar_templates.filter((t) => t.sentence.toUpperCase().includes(q) || t.glosses.some((g) => g.includes(q)))
+      : b.grammar_templates;
+    sentList.innerHTML = filteredTpls
+      .map((t) => `<button class="sentence-row" data-sentence="${t.sentence.replace(/"/g, "&quot;")}">[${t.modality}] ${t.sentence} <span style="color:#7dd3fc;">(${t.glosses.join(" + ")})</span></button>`)
+      .join("");
+    sentList.querySelectorAll<HTMLButtonElement>(".sentence-row").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const s = btn.dataset.sentence ?? "";
+        if (s) handleStaffReply(s);
+      });
+    });
+  };
+
+  renderFiltered("");
+  document.getElementById("signFilterInput")!.addEventListener("input", (e) => {
+    renderFiltered((e.target as HTMLInputElement).value);
+  });
 }
 
 async function refreshLogs() {

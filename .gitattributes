@@ -1,10 +1,16 @@
-# Mark vendored third-party offline JS/WASM runtimes so GitHub accurately displays TypeScript & Python
-app/public/ort/** linguist-vendored
-app/public/mediapipe/** linguist-vendored
+# Mark third-party offline ONNX Runtime & MediaPipe bundles as vendored (using libgit2-compatible patterns)
+app/public/ort/* linguist-vendored
+app/public/mediapipe/* linguist-vendored
+app/public/mediapipe/wasm/* linguist-vendored
+ort*.js linguist-vendored
+vision_wasm*.js linguist-vendored
+*.mjs linguist-vendored
+*.wasm linguist-vendored
+*.task linguist-vendored
 app/package-lock.json linguist-vendored
 
-# Mark generated ML checkpoints, exported ONNX/JSON bundles, and extracted feature arrays
-app/public/models/** linguist-generated=true
-ml/checkpoints/** linguist-generated=true
-ml/data/** linguist-vendored
+# Mark generated ML weights, JSON bundles, and extracted numpy arrays
+app/public/models/* linguist-generated=true
+ml/checkpoints/* linguist-generated=true
 ml/vocab/builtin_prototypes.json linguist-generated=true
+ml/data/isolated/user_ref_01/* linguist-vendored

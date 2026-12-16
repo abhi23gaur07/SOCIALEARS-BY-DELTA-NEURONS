@@ -1,4 +1,4 @@
-const CACHE_NAME = "socialears-isl-offline-v16";
+const CACHE_NAME = "socialears-isl-offline-v17";
 
 const CORE_ASSETS = [
   "./",

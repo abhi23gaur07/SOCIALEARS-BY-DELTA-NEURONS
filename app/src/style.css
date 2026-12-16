@@ -309,3 +309,60 @@ button, select, input {
   text-align: left;
 }
 .stats-table th { color: var(--muted); }
+
+.proof-details {
+  margin-top: 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel-2);
+  padding: 8px 10px;
+}
+.proof-details summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+  color: #7dd3fc;
+}
+.chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  max-height: 150px;
+  overflow-y: auto;
+  margin-top: 6px;
+}
+.sign-pill {
+  background: #0b1426;
+  border: 1px solid var(--border);
+  color: #cbd5e1;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.sign-pill.real-video {
+  border-color: var(--ok);
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.14);
+}
+.sign-pill:hover { border-color: var(--accent); color: #fff; }
+.sentence-list {
+  max-height: 160px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+}
+.sentence-row {
+  text-align: left;
+  background: #0b1426;
+  border: 1px solid var(--border);
+  color: #e2e8f0;
+  padding: 5px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.sentence-row:hover { border-color: var(--accent); }
