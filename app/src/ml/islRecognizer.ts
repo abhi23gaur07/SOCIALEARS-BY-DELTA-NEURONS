@@ -23,8 +23,9 @@ export interface RecognitionResult {
   glosses: string[];
   modality: string;
   modalityConfidence: number;
+  glossConfidence: number;
   inferenceMs: number;
-  source: "onnx-model" | "custom-prototype";
+  source: "onnx-model" | "custom-prototype" | "real-prototype";
 }
 
 function argmax(arr: Float32Array, offset: number, len: number): number {
@@ -179,14 +180,16 @@ export class IslRecognizer {
     const T = frames.length;
 
     // Match against user-recorded custom signs + built-in real MediaPipe sign prototypes
-    const allProtos = [...this.customPrototypes, ...(this.bundle.builtin_prototypes ?? [])];
+    const customList = this.customPrototypes.map((p) => ({ ...p, _kind: "custom-prototype" as const }));
+    const builtinList = (this.bundle.builtin_prototypes ?? []).map((p) => ({ ...p, _kind: "real-prototype" as const }));
+    const allProtos = [...customList, ...builtinList];
     if (allProtos.length > 0) {
       const meanVec = new Float32Array(204);
       for (const f of frames) {
         for (let d = 0; d < 204; d++) meanVec[d] += f[d] / T;
       }
       let bestSim = -1;
-      let bestProto: CustomSignPrototype | null = null;
+      let bestProto: (CustomSignPrototype & { _kind: "custom-prototype" | "real-prototype" }) | null = null;
       for (const p of allProtos) {
         const s1 = cosineSimilaritySlice(meanVec, p.centroid, 163);
         const s2 = p.centroid_mirrored ? cosineSimilaritySlice(meanVec, p.centroid_mirrored, 163) : -1;
@@ -201,8 +204,9 @@ export class IslRecognizer {
           glosses: [bestProto.gloss],
           modality: bestProto.modality,
           modalityConfidence: bestSim,
+          glossConfidence: bestSim,
           inferenceMs: Math.round((performance.now() - t0) * 10) / 10,
-          source: "custom-prototype"
+          source: bestProto._kind
         };
       }
     }
@@ -223,13 +227,19 @@ export class IslRecognizer {
     const modLogits = outputs.modality_logits.data as Float32Array;
     const numGlosses = this.bundle.glosses.length;
 
-    // Greedy CTC decoding
+    // Greedy CTC decoding + mean token softmax confidence
     const decodedIds: number[] = [];
     let prev = -1;
+    let confSum = 0;
+    let confCount = 0;
     for (let t = 0; t < T; t++) {
       const tok = argmax(glossLogits, t * numGlosses, numGlosses);
       if (tok !== 0 && tok !== prev) {
         decodedIds.push(tok);
+        const frameSlice = glossLogits.subarray(t * numGlosses, (t + 1) * numGlosses);
+        const probs = softmax(frameSlice);
+        confSum += probs[tok] ?? 0;
+        confCount++;
       }
       prev = tok;
     }
@@ -240,10 +250,13 @@ export class IslRecognizer {
       if (modProbs[i] > modProbs[modIdx]) modIdx = i;
     }
 
+    const glossConfidence = confCount > 0 ? confSum / confCount : 0;
+
     return {
       glosses: decodedIds.map((id) => this.bundle!.glosses[id] ?? "HELP"),
       modality: this.bundle.modalities[modIdx] ?? "STATEMENT",
       modalityConfidence: modProbs[modIdx] ?? 0.5,
+      glossConfidence,
       inferenceMs: Math.round((performance.now() - t0) * 10) / 10,
       source: "onnx-model"
     };

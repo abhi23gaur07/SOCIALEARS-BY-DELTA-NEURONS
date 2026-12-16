@@ -299,21 +299,44 @@ async function handleStaffReply(rawText: string, alreadyStreamed = false) {
   }
 }
 
-async function handleSignerOutput(glosses: string[], modality: string, inferenceMs: number, isFinal: boolean) {
+async function handleSignerOutput(
+  glosses: string[],
+  modality: string,
+  inferenceMs: number,
+  isFinal: boolean,
+  confidence = 1.0,
+  source = "onnx-model"
+) {
   const tGram0 = performance.now();
-  const sentence = glossesToSentence(glosses, modality, recognizer.bundle);
+  const lowConfidence = source === "onnx-model" && confidence < 0.55;
+  const sentence = lowConfidence ? "" : glossesToSentence(glosses, modality, recognizer.bundle);
   const gramMs = performance.now() - tGram0;
 
   const glossEl = document.getElementById("signerGlosses")!;
+  const confPct = `${Math.round(confidence * 100)}%`;
+  const srcLabel =
+    source === "real-prototype"
+      ? "REAL ISL"
+      : source === "custom-prototype"
+      ? "CUSTOM"
+      : "ONNX";
+
   glossEl.innerHTML =
     (!isFinal
       ? `<span class="modality-chip" style="background:rgba(56,189,248,0.2);border-color:#38bdf8;color:#7dd3fc;">LIVE SIGNING</span>`
       : "") +
     (glosses.length ? glosses : ["DETECTING"]).map((g) => `<span class="gloss-chip">${g}</span>`).join("") +
-    `<span class="modality-chip">${modality}</span>`;
+    `<span class="modality-chip">${modality}</span>` +
+    `<span class="gloss-chip" style="border-color:#10b981;color:#6ee7b7;">${srcLabel} ${confPct}</span>`;
 
   const sentEl = document.getElementById("signerSentence")!;
-  sentEl.textContent = sentence || (isFinal ? "No clear sign detected — try again" : "Signing continuously...");
+  sentEl.textContent =
+    sentence ||
+    (lowConfidence
+      ? "Keep signing clearly (try INDIAN, PAIN, or Record Custom Sign)"
+      : isFinal
+      ? "No clear sign detected — try again"
+      : "Signing continuously...");
 
   if (isFinal && sentence) {
     const ttsMs = speech.speakOffline(sentence);
@@ -370,9 +393,23 @@ async function cameraLoop() {
       : `${vision.activeDelegate} | Hands: ${out.hasHands ? "YES" : "NO"} | NMM: ${out.nmmSummary} | Buf: ${recognizer.getBufferLength()}f`;
 
     if (status.event === "partial" && status.result) {
-      await handleSignerOutput(status.result.glosses, status.result.modality, status.result.inferenceMs, false);
+      await handleSignerOutput(
+        status.result.glosses,
+        status.result.modality,
+        status.result.inferenceMs,
+        false,
+        status.result.glossConfidence,
+        status.result.source
+      );
     } else if (status.event === "final" && status.result) {
-      await handleSignerOutput(status.result.glosses, status.result.modality, status.result.inferenceMs, true);
+      await handleSignerOutput(
+        status.result.glosses,
+        status.result.modality,
+        status.result.inferenceMs,
+        true,
+        status.result.glossConfidence,
+        status.result.source
+      );
     }
   }
 }
@@ -492,7 +529,7 @@ async function bootstrap() {
         return;
       }
       const res = await recognizer.runManualSequence(manualSignFrames);
-      await handleSignerOutput(res.glosses, res.modality, res.inferenceMs, true);
+      await handleSignerOutput(res.glosses, res.modality, res.inferenceMs, true, res.glossConfidence, res.source);
     }, 2500);
   });
 
