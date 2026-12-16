@@ -170,8 +170,8 @@ def main():
         if isolated:
             synth_cont = build_synthetic_continuous_from_isolated(isolated, vocab, rng, num_samples=max(200, len(isolated) * 3))
             records.extend(synth_cont)
-        real_gloss_count = len({g for r in records for g in r.gloss_ids})
-        if args.bootstrap_demo and real_gloss_count < 5:
+        real_signers = {r.signer_id for r in records}
+        if args.bootstrap_demo and len(real_signers) < 3:
             data_source = "hybrid_real_plus_bootstrap"
             # Repeat real samples so the model learns them strongly alongside bootstrap classes
             records = records * 5 + generate_bootstrap_signer_data(vocab, num_signers=10)

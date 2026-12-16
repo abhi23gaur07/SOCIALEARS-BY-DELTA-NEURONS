@@ -1,10 +1,10 @@
 {
-  "loss": 0.07444493057361494,
-  "wer": 0.008854166666666666,
-  "sentence_acc": 0.9618055555555556,
+  "loss": 0.040873245862409625,
+  "wer": 0.008333333333333333,
+  "sentence_acc": 0.96875,
   "modality_acc": 1.0,
   "samples": 288,
-  "epoch": 9,
+  "epoch": 18,
   "data_source": "hybrid_real_plus_bootstrap",
   "train_signers": [
     "synth_signer_00",
@@ -21,9 +21,9 @@
     "synth_signer_08",
     "synth_signer_09"
   ],
-  "train_samples": 2182,
+  "train_samples": 2212,
   "test_samples": 288,
   "num_glosses": 112,
   "device": "NVIDIA GeForce RTX 5050 Laptop GPU",
-  "train_seconds": 55.41
+  "train_seconds": 145.68
 }

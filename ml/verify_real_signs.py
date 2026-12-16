@@ -9,8 +9,11 @@ rng = np.random.default_rng(123)
 
 for gloss, path in [
     ("PAIN", "ml/data/isolated/user_ref_01/PAIN/pain_vid_orig.npy"),
-    ("INDIAN", "ml/data/isolated/user_ref_01/INDIAN/indian_orig.npy"),
+    ("INDIAN", "ml/data/isolated/user_ref_01/INDIAN/indian_vid_orig.npy"),
     ("STOMACH", "ml/data/isolated/user_ref_01/STOMACH/stomach_vid_orig.npy"),
+    ("FEVER", "ml/data/isolated/user_ref_01/FEVER/fever_vid_orig.npy"),
+    ("SIGN", "ml/data/isolated/user_ref_01/SIGN/sign_vid_orig.npy"),
+    ("HELLO", "ml/data/isolated/user_ref_01/HELLO/hello_vid_orig.npy"),
 ]:
     base = np.load(path)
     hits = 0
