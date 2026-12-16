@@ -81,12 +81,49 @@ def augment_gaussian_jitter(seq: np.ndarray, rng: np.random.Generator, sigma: fl
     return out
 
 
+def augment_webcam_framing(seq: np.ndarray, rng: np.random.Generator) -> np.ndarray:
+    """
+    Simulate close-up vs wide laptop/phone webcam framing so single-hand signs
+    (INDIAN, FEVER, COUGH, HELLO, PLEASE, WAIT) and torso signs (STOMACH, PAIN)
+    work identically whether the resting arm is visible at the waist or cropped off-screen.
+    """
+    out = seq.copy()
+    # Add slight hip offset noise so model never relies on off-screen hip guesses
+    out[:, 21:27] += rng.normal(0.0, 0.06, size=(1, 6)).astype(np.float32)
+
+    if rng.random() > 0.55:
+        return out
+
+    mean_l_wy = float(np.mean(out[:, 16]))
+    mean_r_wy = float(np.mean(out[:, 19]))
+
+    def _adjust_side(wrist_slice: slice, hand_slice: slice, dist_slice: slice, side_sign: float, mode: str):
+        if mode == "crop_offscreen":
+            out[:, hand_slice] = 0.0
+            wy = float(rng.uniform(2.1, 3.4))
+            out[:, wrist_slice] = np.array([side_sign * 0.55, wy, 0.1], dtype=np.float32)
+            out[:, dist_slice] = np.clip(wy + rng.uniform(-0.2, 0.4, size=5), 1.8, 4.5).astype(np.float32)
+        else:  # bring resting hand comfortably into waist frame
+            wy = float(rng.uniform(1.15, 1.55))
+            out[:, wrist_slice] = np.array([side_sign * 0.48, wy, 0.05], dtype=np.float32)
+            out[:, dist_slice] = np.clip(wy + rng.uniform(-0.15, 0.3, size=5), 0.9, 2.2).astype(np.float32)
+
+    # If left arm is resting noticeably lower than right arm
+    if mean_l_wy > 0.70 and mean_l_wy > mean_r_wy + 0.40:
+        _adjust_side(slice(15, 18), slice(27, 90), slice(153, 158), 1.0, "crop_offscreen" if rng.random() < 0.6 else "waist")
+    # If right arm is resting noticeably lower than left arm
+    elif mean_r_wy > 0.70 and mean_r_wy > mean_l_wy + 0.40:
+        _adjust_side(slice(18, 21), slice(90, 153), slice(158, 163), -1.0, "crop_offscreen" if rng.random() < 0.6 else "waist")
+    return out
+
+
 def apply_skeleton_augmentations(seq: np.ndarray, rng: np.random.Generator) -> np.ndarray:
     out = augment_rotation_3d(seq, rng)
     out = augment_speed_warp(out, rng)
     out = augment_limb_scale(out, rng)
     out = augment_temporal_dropout(out, rng)
     out = augment_gaussian_jitter(out, rng)
+    out = augment_webcam_framing(out, rng)
     return out
 
 

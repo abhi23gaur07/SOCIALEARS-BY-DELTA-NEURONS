@@ -50,15 +50,35 @@ function softmax(arr: Float32Array): number[] {
   return exps.map((e) => e / sum);
 }
 
-function cosineSimilaritySlice(a: Float32Array | number[], b: number[], limit = 163): number {
+function cosineSliceRange(a: Float32Array | number[], b: number[], start: number, end: number): number {
   let dot = 0, na = 0, nb = 0;
-  const n = Math.min(a.length, b.length, limit);
-  for (let i = 0; i < n; i++) {
-    dot += a[i] * b[i];
-    na += a[i] * a[i];
-    nb += b[i] * b[i];
+  for (let i = start; i < end; i++) {
+    const va = a[i] ?? 0;
+    const vb = b[i] ?? 0;
+    dot += va * vb;
+    na += va * va;
+    nb += vb * vb;
   }
-  return dot / (Math.sqrt(na) * Math.sqrt(nb) + 1e-8);
+  if (na < 1e-6 || nb < 1e-6) return 0;
+  return dot / (Math.sqrt(na) * Math.sqrt(nb));
+}
+
+function normSliceRange(a: Float32Array | number[], start: number, end: number): number {
+  let s = 0;
+  for (let i = start; i < end; i++) {
+    const v = a[i] ?? 0;
+    s += v * v;
+  }
+  return Math.sqrt(s);
+}
+
+function rbfSliceRanges(a: Float32Array | number[], b: number[], indices: number[], scale = 0.4): number {
+  let d2 = 0;
+  for (const idx of indices) {
+    const d = (a[idx] ?? 0) - (b[idx] ?? 0);
+    d2 += d * d;
+  }
+  return Math.exp(-(d2 / Math.max(1, indices.length)) / scale);
 }
 
 function computePhaseSimilarity(frames: Float32Array[], phases: number[][]): number {
@@ -73,10 +93,46 @@ function computePhaseSimilarity(frames: Float32Array[], phases: number[][]): num
     for (let f = start; f < end; f++) {
       for (let d = 0; d < 204; d++) meanPhase[d] += frames[f][d] / count;
     }
-    // Weight handshape + spatial contact (dims 27..163) heavily alongside upper-body pose (0..27)
-    const handSim = cosineSimilaritySlice(meanPhase.subarray(27, 163), phases[p].slice(27, 163), 136);
-    const poseSim = cosineSimilaritySlice(meanPhase, phases[p], 27);
-    total += 0.72 * handSim + 0.28 * poseSim;
+    const pr = phases[p];
+    const pLhActive = normSliceRange(pr, 27, 90) > 0.25 && (pr[16] ?? 2) < 1.95;
+    const pRhActive = normSliceRange(pr, 90, 153) > 0.25 && (pr[19] ?? 2) < 1.95;
+    const pLRaised = (pr[16] ?? 2) < 0.85;
+    const pRRaised = (pr[19] ?? 2) < 0.85;
+    const mLRaised = meanPhase[16] < 0.85 && normSliceRange(meanPhase, 27, 90) > 0.25;
+    const mRRaised = meanPhase[19] < 0.85 && normSliceRange(meanPhase, 90, 153) > 0.25;
+
+    let handSum = 0;
+    let posSum = 0;
+    let activeCount = 0;
+
+    if (pRhActive && (pRRaised || !pLRaised)) {
+      const mRhOk = normSliceRange(meanPhase, 90, 153) > 0.25;
+      handSum += mRhOk ? cosineSliceRange(meanPhase, pr, 90, 153) : 0;
+      posSum += rbfSliceRanges(meanPhase, pr, [18, 19, 158, 159, 160, 161], 0.35);
+      activeCount++;
+    }
+    if (pLhActive && (pLRaised || !pRRaised)) {
+      const mLhOk = normSliceRange(meanPhase, 27, 90) > 0.25;
+      handSum += mLhOk ? cosineSliceRange(meanPhase, pr, 27, 90) : 0;
+      posSum += rbfSliceRanges(meanPhase, pr, [15, 16, 153, 154, 155, 156], 0.35);
+      activeCount++;
+    }
+
+    if (activeCount === 0) {
+      handSum = cosineSliceRange(meanPhase, pr, 27, 153);
+      posSum = rbfSliceRanges(meanPhase, pr, [15, 16, 18, 19], 0.35);
+      activeCount = 1;
+    }
+
+    const faceSim = rbfSliceRanges(meanPhase, pr, [163, 164, 165, 166, 167, 168, 175, 176], 0.35);
+    let score = 0.48 * (handSum / activeCount) + 0.42 * (posSum / activeCount) + 0.1 * faceSim;
+    // Penalize 1-hand vs 2-hand raised parity mismatch (e.g. SIGN vs WAIT/PLEASE)
+    const pBoth = pLRaised && pRRaised;
+    const mBoth = mLRaised && mRRaised;
+    if (pBoth !== mBoth) {
+      score *= 0.72;
+    }
+    total += score;
   }
   return total / Math.min(3, phases.length);
 }
@@ -163,8 +219,8 @@ export class IslRecognizer {
         return { event: "final", result: finalRes };
       }
 
-      // Live streaming partial preview every 350 ms while signing
-      if (this.ringBuffer.length >= 12 && nowMs - this.lastPartialMs >= 350) {
+      // Live streaming partial preview every 400 ms once 16 frames accumulated
+      if (this.ringBuffer.length >= 16 && nowMs - this.lastPartialMs >= 400) {
         this.lastPartialMs = nowMs;
         const partial = await this.runInference(this.ringBuffer);
         return { event: "partial", result: partial };
@@ -181,7 +237,7 @@ export class IslRecognizer {
       if (nowMs - this.settleStartMs >= 250) {
         const seq = this.ringBuffer.slice();
         this.clearBuffer();
-        if (seq.length >= 8) {
+        if (seq.length >= 10) {
           const finalRes = await this.runInference(seq);
           return { event: "final", result: finalRes };
         }
@@ -195,6 +251,37 @@ export class IslRecognizer {
     return this.runInference(frames);
   }
 
+  private matchPrototypes(
+    frames: Float32Array[],
+    list: Array<CustomSignPrototype & { _kind: "custom-prototype" | "real-prototype" }>,
+    meanVec: Float32Array,
+    fingerMotionEnergy: number
+  ): { best: (CustomSignPrototype & { _kind: "custom-prototype" | "real-prototype" }) | null; bestSim: number; secondSim: number } {
+    let bestSim = -1;
+    let secondSim = -1;
+    let best: (CustomSignPrototype & { _kind: "custom-prototype" | "real-prototype" }) | null = null;
+    for (const p of list) {
+      if (p.requires_motion && fingerMotionEnergy < 0.05) continue;
+      const s1 = p.phases
+        ? computePhaseSimilarity(frames, p.phases)
+        : 0.65 * cosineSliceRange(meanVec, p.centroid, 27, 153) + 0.35 * rbfSliceRanges(meanVec, p.centroid, [15, 16, 18, 19], 0.35);
+      const s2 = p.phases_mirrored
+        ? computePhaseSimilarity(frames, p.phases_mirrored)
+        : p.centroid_mirrored
+        ? 0.65 * cosineSliceRange(meanVec, p.centroid_mirrored, 27, 153) + 0.35 * rbfSliceRanges(meanVec, p.centroid_mirrored, [15, 16, 18, 19], 0.35)
+        : -1;
+      const sim = Math.max(s1, s2);
+      if (sim > bestSim) {
+        secondSim = bestSim;
+        bestSim = sim;
+        best = p;
+      } else if (sim > secondSim) {
+        secondSim = sim;
+      }
+    }
+    return { best, bestSim, secondSim };
+  }
+
   private async runInference(frames: Float32Array[]): Promise<RecognitionResult> {
     if (!this.bundle) {
       throw new Error("IslRecognizer not initialized");
@@ -202,50 +289,43 @@ export class IslRecognizer {
     const t0 = performance.now();
     const T = frames.length;
 
-    // Match against user-recorded custom signs + built-in real MediaPipe sign prototypes
-    const customList = this.customPrototypes.map((p) => ({ ...p, _kind: "custom-prototype" as const }));
-    const builtinList = (this.bundle.builtin_prototypes ?? []).map((p) => ({ ...p, _kind: "real-prototype" as const }));
-    const allProtos = [...customList, ...builtinList];
-    if (allProtos.length > 0) {
-      // Compute mean feature vector & finger-movement energy across dims 178..204
-      const meanVec = new Float32Array(204);
-      let fingerMotionEnergy = 0;
-      for (const f of frames) {
-        let e = 0;
-        for (let d = 0; d < 204; d++) {
-          meanVec[d] += f[d] / T;
-          if (d >= 178) e += f[d] * f[d];
-        }
-        fingerMotionEnergy += Math.sqrt(e) / T;
+    // Count frames with actual hand landmarks detected + finger motion energy
+    const meanVec = new Float32Array(204);
+    let fingerMotionEnergy = 0;
+    let handFrames = 0;
+    for (const f of frames) {
+      if (normSliceRange(f, 27, 153) > 0.2) handFrames++;
+      let e = 0;
+      for (let d = 0; d < 204; d++) {
+        meanVec[d] += f[d] / T;
+        if (d >= 178) e += f[d] * f[d];
       }
-      let bestSim = -1;
-      let bestProto: (CustomSignPrototype & { _kind: "custom-prototype" | "real-prototype" }) | null = null;
-      for (const p of allProtos) {
-        // Dynamic signs like PAIN require active hand/finger movement
-        if (p.requires_motion && fingerMotionEnergy < 0.05) continue;
+      fingerMotionEnergy += Math.sqrt(e) / T;
+    }
 
-        const s1 = p.phases
-          ? computePhaseSimilarity(frames, p.phases)
-          : cosineSimilaritySlice(meanVec, p.centroid, 163);
-        const s2 = p.phases_mirrored
-          ? computePhaseSimilarity(frames, p.phases_mirrored)
-          : p.centroid_mirrored
-          ? cosineSimilaritySlice(meanVec, p.centroid_mirrored, 163)
-          : -1;
-        const sim = Math.max(s1, s2);
-        if (sim > bestSim) {
-          bestSim = sim;
-          bestProto = p;
-        }
-      }
-      if (bestProto && bestSim >= 0.80) {
+    if (handFrames < 6 || fingerMotionEnergy < 0.025) {
+      return {
+        glosses: [],
+        modality: "STATEMENT",
+        modalityConfidence: 0.9,
+        glossConfidence: 0,
+        inferenceMs: Math.round((performance.now() - t0) * 10) / 10,
+        source: "onnx-model"
+      };
+    }
+
+    // 1. User-recorded custom counter signs (IndexedDB)
+    if (this.customPrototypes.length > 0) {
+      const customList = this.customPrototypes.map((p) => ({ ...p, _kind: "custom-prototype" as const }));
+      const cm = this.matchPrototypes(frames, customList, meanVec, fingerMotionEnergy);
+      if (cm.best && cm.bestSim >= 0.85) {
         return {
-          glosses: [bestProto.gloss],
-          modality: bestProto.modality,
-          modalityConfidence: bestSim,
-          glossConfidence: bestSim,
+          glosses: [cm.best.gloss],
+          modality: cm.best.modality,
+          modalityConfidence: cm.bestSim,
+          glossConfidence: cm.bestSim,
           inferenceMs: Math.round((performance.now() - t0) * 10) / 10,
-          source: bestProto._kind
+          source: "custom-prototype"
         };
       }
     }
@@ -254,6 +334,7 @@ export class IslRecognizer {
       throw new Error("ONNX session not loaded");
     }
 
+    // 2. Primary recognizer: GPU-trained Dual-Head MS-TCN + Bi-GRU ONNX model
     const flat = new Float32Array(T * 204);
     for (let t = 0; t < T; t++) {
       flat.set(frames[t], t * 204);
@@ -266,7 +347,6 @@ export class IslRecognizer {
     const modLogits = outputs.modality_logits.data as Float32Array;
     const numGlosses = this.bundle.glosses.length;
 
-    // Greedy CTC decoding + mean token softmax confidence
     const decodedIds: number[] = [];
     let prev = -1;
     let confSum = 0;
@@ -290,9 +370,26 @@ export class IslRecognizer {
     }
 
     const glossConfidence = confCount > 0 ? confSum / confCount : 0;
+    const onnxGlosses = decodedIds.map((id) => this.bundle!.glosses[id] ?? "HELP");
+
+    // 3. Fallback safety net: check discriminative prototype ONLY if ONNX returned empty/uncertain
+    if ((onnxGlosses.length === 0 || glossConfidence < 0.58) && (this.bundle.builtin_prototypes?.length ?? 0) > 0) {
+      const builtinList = (this.bundle.builtin_prototypes ?? []).map((p) => ({ ...p, _kind: "real-prototype" as const }));
+      const bm = this.matchPrototypes(frames, builtinList, meanVec, fingerMotionEnergy);
+      if (bm.best && bm.bestSim >= 0.88 && (bm.bestSim - bm.secondSim >= 0.04 || bm.secondSim < 0)) {
+        return {
+          glosses: [bm.best.gloss],
+          modality: bm.best.modality,
+          modalityConfidence: bm.bestSim,
+          glossConfidence: bm.bestSim,
+          inferenceMs: Math.round((performance.now() - t0) * 10) / 10,
+          source: "real-prototype"
+        };
+      }
+    }
 
     return {
-      glosses: decodedIds.map((id) => this.bundle!.glosses[id] ?? "HELP"),
+      glosses: onnxGlosses,
       modality: this.bundle.modalities[modIdx] ?? "STATEMENT",
       modalityConfidence: modProbs[modIdx] ?? 0.5,
       glossConfidence,

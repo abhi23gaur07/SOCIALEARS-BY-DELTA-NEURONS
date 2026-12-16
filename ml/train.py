@@ -47,6 +47,51 @@ def word_error_rate(ref: list[int], hyp: list[int]) -> float:
     return dp[m] / n
 
 
+def generate_blank_negative_data(num_train: int = 220, num_val: int = 40, seed: int = 321) -> list[SampleRecord]:
+    """
+    Generate realistic idle / resting / random non-sign sequences with empty CTC targets (<BLANK>)
+    so static hands or natural posture adjustments never trigger false ISL detections.
+    """
+    rng = np.random.default_rng(seed)
+    neg: list[SampleRecord] = []
+    total = num_train + num_val
+    for i in range(total):
+        T = int(rng.integers(14, 48))
+        seq = np.zeros((T, 204), dtype=np.float32)
+        mode = i % 3
+        # Neutral upper-body pose centered at mid-shoulder
+        l_wy = float(rng.uniform(0.3, 1.6)) if mode != 2 else float(rng.uniform(-0.2, 0.9))
+        r_wy = float(rng.uniform(0.3, 1.6)) if mode != 2 else float(rng.uniform(-0.2, 0.9))
+        seq[:, 0:3] = np.array([0.0, -0.75, -0.15], dtype=np.float32)  # nose
+        seq[:, 3:6] = np.array([0.5, 0.0, 0.0], dtype=np.float32)
+        seq[:, 6:9] = np.array([-0.5, 0.0, 0.0], dtype=np.float32)
+        seq[:, 9:12] = np.array([0.65, 0.65, 0.05], dtype=np.float32)
+        seq[:, 12:15] = np.array([-0.65, 0.65, 0.05], dtype=np.float32)
+        seq[:, 15:18] = np.array([float(rng.uniform(0.25, 0.75)), l_wy, -0.1], dtype=np.float32)
+        seq[:, 18:21] = np.array([float(rng.uniform(-0.75, -0.25)), r_wy, -0.1], dtype=np.float32)
+        seq[:, 21:27] = np.array([0.4, 1.6, 0.0, -0.4, 1.6, 0.0], dtype=np.float32)
+
+        if mode in (0, 1):
+            # Neutral generic open/relaxed hands or noise
+            base_hand = rng.normal(0.0, 0.28, size=(1, 63)).astype(np.float32)
+            if rng.random() < 0.6:
+                seq[:, 27:90] = base_hand + rng.normal(0.0, 0.03, size=(T, 63)).astype(np.float32)
+            if rng.random() < 0.75:
+                seq[:, 90:153] = rng.normal(0.0, 0.28, size=(1, 63)).astype(np.float32) + rng.normal(0.0, 0.03, size=(T, 63)).astype(np.float32)
+            seq[:, 153:163] = rng.uniform(0.5, 2.2, size=(1, 10)).astype(np.float32)
+        else:
+            # Random hand jitter & smooth drift (like adjusting glasses / scratching)
+            drift = np.cumsum(rng.normal(0.0, 0.03, size=(T, 6)), axis=0).astype(np.float32)
+            seq[:, 15:21] += drift
+            seq[:, 27:153] = rng.normal(0.0, 0.22, size=(T, 126)).astype(np.float32)
+            seq[:, 153:163] = rng.uniform(0.4, 2.5, size=(1, 10)).astype(np.float32)
+            seq[:, 178:204] = rng.normal(0.0, 0.09, size=(T, 26)).astype(np.float32)
+
+        signer = "synth_signer_08" if i >= num_train else "synth_signer_00"
+        neg.append(SampleRecord(signer_id=signer, gloss_ids=[], modality_id=0, features_array=seq))
+    return neg
+
+
 def generate_bootstrap_signer_data(vocab: dict, num_signers: int = 10, seed: int = 7) -> list[SampleRecord]:
     """
     Generate structured, biomechanically-consistent synthetic 204-dim signer trajectories
@@ -167,17 +212,27 @@ def main():
     if records:
         rng = np.random.default_rng(42)
         isolated = [r for r in records if len(r.gloss_ids) == 1]
+        # Add partial-prefix real clips (55%..85% of clip) so streaming live partials recognize early
+        partial_iso: list[SampleRecord] = []
+        for r in isolated:
+            if r.features_path is not None:
+                arr = np.load(r.features_path)
+                if len(arr) >= 24:
+                    cut = max(14, int(len(arr) * 0.65))
+                    partial_iso.append(SampleRecord(signer_id=r.signer_id, gloss_ids=r.gloss_ids, modality_id=r.modality_id, features_array=arr[:cut].astype(np.float32)))
+        records.extend(partial_iso)
         if isolated:
-            synth_cont = build_synthetic_continuous_from_isolated(isolated, vocab, rng, num_samples=max(200, len(isolated) * 3))
+            synth_cont = build_synthetic_continuous_from_isolated(isolated, vocab, rng, num_samples=max(450, len(isolated) * 18))
             records.extend(synth_cont)
         real_signers = {r.signer_id for r in records}
         if args.bootstrap_demo and len(real_signers) < 3:
             data_source = "hybrid_real_plus_bootstrap"
-            # Repeat real samples so the model learns them strongly alongside bootstrap classes
-            records = records * 5 + generate_bootstrap_signer_data(vocab, num_signers=10)
-            print(f"[ISL Train] Hybrid training: merged real extracted clips + bootstrap across {len(records)} sequences")
+            # Emphasize real human video signs alongside bootstrap + explicit <BLANK> idle negatives
+            records = records * 10 + generate_bootstrap_signer_data(vocab, num_signers=10) + generate_blank_negative_data(220, 40)
+            print(f"[ISL Train] Hybrid training: merged real extracted clips + negatives + bootstrap across {len(records)} sequences")
         else:
-            print(f"[ISL Train] Loaded {len(records)} real samples (isolated + stitched continuous)")
+            records = records + generate_blank_negative_data(120, 20)
+            print(f"[ISL Train] Loaded {len(records)} real samples (isolated + stitched continuous + negatives)")
     elif args.bootstrap_demo:
         data_source = "synthetic_bootstrap_prototype"
         records = generate_bootstrap_signer_data(vocab, num_signers=10)
