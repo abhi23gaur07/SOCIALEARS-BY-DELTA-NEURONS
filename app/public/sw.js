@@ -1,14 +1,14 @@
-const CACHE_NAME = "socialears-isl-offline-v28";
+const CACHE_NAME = "socialears-isl-offline-v29";
 
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
   "./icon.svg",
-  "./models/isl_dual_head.onnx?v=28",
-  "./models/isl_bundle.json?v=28",
-  "./models/isl_avatar_motions.json?v=28",
-  "./models/isl_girl_animated.glb?v=28",
+  "./models/isl_dual_head.onnx?v=29",
+  "./models/isl_bundle.json?v=29",
+  "./models/isl_avatar_motions.json?v=29",
+  "./models/isl_girl_animated.glb?v=29",
   "./mediapipe/pose_landmarker_lite.task",
   "./mediapipe/hand_landmarker.task",
   "./mediapipe/face_landmarker.task"

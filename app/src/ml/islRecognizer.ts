@@ -81,12 +81,29 @@ function rbfSliceRanges(a: Float32Array | number[], b: number[], indices: number
   return Math.exp(-(d2 / Math.max(1, indices.length)) / scale);
 }
 
-const NUMBER_FINGER_MASKS: Record<string, [number, number, number, number]> = {
-  ONE: [1, 0, 0, 0],
-  TWO: [1, 1, 0, 0],
-  THREE: [1, 1, 1, 0],
-  FOUR: [1, 1, 1, 1]
+const NUMBER_FINGER_SPECS: Record<string, { fingers: [number, number, number, number]; thumbOpen: boolean }> = {
+  ONE: { fingers: [1, 0, 0, 0], thumbOpen: false },
+  TWO: { fingers: [1, 1, 0, 0], thumbOpen: false },
+  THREE: { fingers: [1, 1, 1, 0], thumbOpen: false },
+  FOUR: { fingers: [1, 1, 1, 1], thumbOpen: false },
+  FIVE: { fingers: [1, 1, 1, 1], thumbOpen: true },
+  SIX: { fingers: [0, 0, 0, 1], thumbOpen: false },
+  SEVEN: { fingers: [1, 0, 0, 0], thumbOpen: true },
+  EIGHT: { fingers: [1, 1, 0, 0], thumbOpen: true },
+  NINE: { fingers: [0, 0, 0, 0], thumbOpen: true }
 };
+
+function isThumbExtendedWide(vec: Float32Array | number[], offset: number): boolean {
+  const tx = vec[offset + 4 * 3] ?? 0;
+  const ty = vec[offset + 4 * 3 + 1] ?? 0;
+  const ix = vec[offset + 5 * 3] ?? 0;
+  const iy = vec[offset + 5 * 3 + 1] ?? 0;
+  const px = vec[offset + 17 * 3] ?? 0;
+  const py = vec[offset + 17 * 3 + 1] ?? 0;
+  const palmWidth = Math.max(1e-4, Math.hypot(ix - px, iy - py));
+  const thumbSpan = Math.hypot(tx - px, ty - py);
+  return thumbSpan / palmWidth >= 1.05;
+}
 
 function extractFingerExtensionMask(vec: Float32Array | number[], offset: number): [number, number, number, number] {
   const pairs: Array<[number, number]> = [
@@ -139,9 +156,10 @@ function scoreStaticHandshapePrototype(
   proto: CustomSignPrototype,
   hasPose: boolean
 ): number {
-  const expectedMask = NUMBER_FINGER_MASKS[proto.gloss];
+  const spec = NUMBER_FINGER_SPECS[proto.gloss];
   const lActive = normSliceRange(meanVec, 27, 90) > 0.3 && (!hasPose || meanVec[16] < 0.95);
   const rActive = normSliceRange(meanVec, 90, 153) > 0.3 && (!hasPose || meanVec[19] < 0.95);
+  const nearForehead = hasPose && (meanVec[155] < 0.78 || meanVec[160] < 0.78);
 
   const candidates: number[] = [];
   const evalSide = (handOffset: number) => {
@@ -160,11 +178,13 @@ function scoreStaticHandshapePrototype(
       proto.centroid_mirrored ? cosineRaw63(flippedSlice, proto.centroid_mirrored, 27) : 0
     );
 
-    if (expectedMask) {
+    if (spec) {
+      if (proto.gloss === "NINE" && nearForehead) return handCos * 0.6;
       const obsMask = extractFingerExtensionMask(meanVec, handOffset);
-      const exact = expectedMask.every((v, idx) => obsMask[idx] === v);
+      const thumbOpen = isThumbExtendedWide(meanVec, handOffset);
       const upCount = obsMask[0] + obsMask[1] + obsMask[2] + obsMask[3];
-      if (upCount === 0) return handCos * 0.65;
+      if (upCount === 0 && !thumbOpen) return handCos * 0.65;
+      const exact = spec.fingers.every((v, idx) => obsMask[idx] === v) && spec.thumbOpen === thumbOpen;
       const bitScore = exact ? 1.0 : 0.0;
       return 0.78 * handCos + 0.22 * bitScore;
     }
@@ -247,7 +267,7 @@ export class IslRecognizer {
   private lastPartialMs = 0;
   private customPrototypes: CustomSignPrototype[] = [];
 
-  async init(modelUrl = "./models/isl_dual_head.onnx?v=28", bundleUrl = "./models/isl_bundle.json?v=28"): Promise<void> {
+  async init(modelUrl = "./models/isl_dual_head.onnx?v=29", bundleUrl = "./models/isl_bundle.json?v=29"): Promise<void> {
     // Use full origin-resolved path so Vite's /assets/*.js never resolves ./ort/ to /assets/ort/
     ort.env.wasm.wasmPaths = new URL("./ort/", window.location.href).href;
     ort.env.wasm.numThreads = 1;
@@ -475,20 +495,20 @@ export class IslRecognizer {
     const glossConfidence = confCount > 0 ? confSum / confCount : 0;
     const onnxGlosses = decodedIds.map((id) => this.bundle!.glosses[id] ?? "HELP");
 
-    // 3. Fallback safety net: static number handshapes (1..4) or low-confidence ONNX
+    // 3. Fallback safety net: static number handshapes (1..9) or low-confidence ONNX
     const shouldCheckProto =
       onnxGlosses.length === 0 ||
       glossConfidence < 0.72 ||
       fingerMotionEnergy < 0.035 ||
-      onnxGlosses.some((g) => Boolean(NUMBER_FINGER_MASKS[g]));
+      onnxGlosses.some((g) => Boolean(NUMBER_FINGER_SPECS[g]));
     if (shouldCheckProto && (this.bundle.builtin_prototypes?.length ?? 0) > 0) {
       const builtinList = (this.bundle.builtin_prototypes ?? []).map((p) => ({ ...p, _kind: "real-prototype" as const }));
       const bm = this.matchPrototypes(frames, builtinList, meanVec, fingerMotionEnergy, hasPose);
-      const isNum = Boolean(bm.best && NUMBER_FINGER_MASKS[bm.best.gloss]);
+      const isNum = Boolean(bm.best && NUMBER_FINGER_SPECS[bm.best.gloss]);
       const minSim = isNum ? 0.83 : 0.88;
       const minMargin = isNum ? 0.025 : 0.04;
       const strongStaticNum = isNum && fingerMotionEnergy < 0.035 && bm.bestSim >= 0.9;
-      const allowOverride = strongStaticNum || (isNum && (onnxGlosses.length === 0 || glossConfidence < 0.72 || onnxGlosses.some((g) => Boolean(NUMBER_FINGER_MASKS[g])))) || onnxGlosses.length === 0 || glossConfidence < 0.58;
+      const allowOverride = strongStaticNum || (isNum && (onnxGlosses.length === 0 || glossConfidence < 0.72 || onnxGlosses.some((g) => Boolean(NUMBER_FINGER_SPECS[g])))) || onnxGlosses.length === 0 || glossConfidence < 0.58;
       if (allowOverride && bm.best && bm.bestSim >= minSim && (bm.bestSim - bm.secondSim >= minMargin || bm.secondSim < 0)) {
         return {
           glosses: [bm.best.gloss],

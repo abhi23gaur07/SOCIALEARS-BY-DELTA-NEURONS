@@ -35,6 +35,11 @@ signs = [
     ("TWO", "ml/data/isolated/user_ref_01/TWO/two_v00_orig.npy"),
     ("THREE", "ml/data/isolated/user_ref_01/THREE/three_v00_orig.npy"),
     ("FOUR", "ml/data/isolated/user_ref_01/FOUR/four_v00_orig.npy"),
+    ("FIVE", "ml/data/isolated/user_ref_01/FIVE/five_v00_orig.npy"),
+    ("SIX", "ml/data/isolated/user_ref_01/SIX/six_v00_orig.npy"),
+    ("SEVEN", "ml/data/isolated/user_ref_01/SEVEN/seven_v00_orig.npy"),
+    ("EIGHT", "ml/data/isolated/user_ref_01/EIGHT/eight_v00_orig.npy"),
+    ("NINE", "ml/data/isolated/user_ref_01/NINE/nine_v00_orig.npy"),
 ]
 
 loaded = {g: np.load(p) for g, p in signs}
