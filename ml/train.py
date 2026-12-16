@@ -174,7 +174,7 @@ def main():
         if args.bootstrap_demo and real_gloss_count < 5:
             data_source = "hybrid_real_plus_bootstrap"
             # Repeat real samples so the model learns them strongly alongside bootstrap classes
-            records = records * 12 + generate_bootstrap_signer_data(vocab, num_signers=10)
+            records = records * 5 + generate_bootstrap_signer_data(vocab, num_signers=10)
             print(f"[ISL Train] Hybrid training: merged real extracted clips + bootstrap across {len(records)} sequences")
         else:
             print(f"[ISL Train] Loaded {len(records)} real samples (isolated + stitched continuous)")
