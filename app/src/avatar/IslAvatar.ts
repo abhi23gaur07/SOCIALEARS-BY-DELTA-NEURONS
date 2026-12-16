@@ -287,8 +287,17 @@ export class IslAvatar {
         if (track?.type === "mocap" && track.frames && track.frames.length > 0) {
           const fi = Math.min(track.frames.length - 1, Math.floor(tNorm * track.frames.length));
           const fr = track.frames[fi];
-          targetR.set(fr.rWrist[0] * 0.45, fr.rWrist[1] * 0.45 + 0.15, Math.abs(fr.rWrist[2]) * 0.4 + 0.25);
-          targetL.set(fr.lWrist[0] * 0.45, fr.lWrist[1] * 0.45 + 0.15, Math.abs(fr.lWrist[2]) * 0.4 + 0.25);
+          // Map MediaPipe unmirrored signer coordinates to Avatar facing +Z (viewer right = +X)
+          targetR.set(
+            THREE.MathUtils.clamp(-fr.rWrist[0] * 0.42, -0.35, 0.35),
+            THREE.MathUtils.clamp(fr.rWrist[1] * 0.42 + 0.24, -0.25, 0.64),
+            THREE.MathUtils.clamp(Math.abs(fr.rWrist[2]) * 0.35 + 0.24, 0.18, 0.44)
+          );
+          targetL.set(
+            THREE.MathUtils.clamp(-fr.lWrist[0] * 0.42, -0.35, 0.35),
+            THREE.MathUtils.clamp(fr.lWrist[1] * 0.42 + 0.24, -0.25, 0.64),
+            THREE.MathUtils.clamp(Math.abs(fr.lWrist[2]) * 0.35 + 0.24, 0.18, 0.44)
+          );
         } else if (track?.rTarget && track?.lTarget) {
           targetR.set(...track.rTarget);
           targetL.set(...track.lTarget);

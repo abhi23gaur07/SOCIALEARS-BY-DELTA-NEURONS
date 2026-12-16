@@ -24,6 +24,7 @@ def extract_video_window(
     end_sec: float,
     mirror: bool = False,
     target_fps: float = 24.0,
+    max_wrist_y: float | None = None,
 ) -> np.ndarray:
     cap = cv2.VideoCapture(str(video_path))
     if not cap.isOpened():
@@ -52,7 +53,10 @@ def extract_video_window(
                 ts_ms = int(ts_idx * (1000.0 / target_fps))
                 feat, lh, rh = extractor.process_bgr_frame(frame, ts_ms)
                 feats.append(feat)
-                if lh is not None or rh is not None:
+                # Keep frames where hands are detected AND (if max_wrist_y set) at least one wrist is raised
+                min_wy = min(float(feat[16]), float(feat[19]))
+                wrist_ok = (max_wrist_y is None) or (min_wy <= max_wrist_y)
+                if (lh is not None or rh is not None) and wrist_ok:
                     active_feats.append(feat)
                 ts_idx += 1
             cur += 1
@@ -75,6 +79,7 @@ def main():
     parser.add_argument("--signer", default="user_ref_01")
     parser.add_argument("--start-sec", type=float, default=0.0)
     parser.add_argument("--end-sec", type=float, default=0.0)
+    parser.add_argument("--max-wrist-y", type=float, default=None, help="Keep only frames with wrist y <= threshold (e.g. 0.4 for face/upper signs)")
     parser.add_argument("--out-data", type=Path, default=Path("ml/data/isolated"))
     parser.add_argument("--proto-file", type=Path, default=Path("ml/vocab/builtin_prototypes.json"))
     args = parser.parse_args()
@@ -82,8 +87,8 @@ def main():
     gloss = args.gloss.strip().upper()
     sentence = args.sentence.strip() or f"{gloss.replace('_', ' ').lower()}."
 
-    seq_orig = extract_video_window(args.video, args.start_sec, args.end_sec, mirror=False)
-    seq_flip = extract_video_window(args.video, args.start_sec, args.end_sec, mirror=True)
+    seq_orig = extract_video_window(args.video, args.start_sec, args.end_sec, mirror=False, max_wrist_y=args.max_wrist_y)
+    seq_flip = extract_video_window(args.video, args.start_sec, args.end_sec, mirror=True, max_wrist_y=args.max_wrist_y)
 
     print(f"[FeedVideo] {gloss} original active frames: {seq_orig.shape}")
     print(f"[FeedVideo] {gloss} mirrored active frames: {seq_flip.shape}")

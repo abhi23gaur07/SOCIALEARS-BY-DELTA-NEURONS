@@ -1,10 +1,10 @@
 {
-  "loss": 0.040873245862409625,
-  "wer": 0.008333333333333333,
+  "loss": 0.04925471309494848,
+  "wer": 0.0071180555555555546,
   "sentence_acc": 0.96875,
   "modality_acc": 1.0,
   "samples": 288,
-  "epoch": 18,
+  "epoch": 24,
   "data_source": "hybrid_real_plus_bootstrap",
   "train_signers": [
     "synth_signer_00",
@@ -25,5 +25,5 @@
   "test_samples": 288,
   "num_glosses": 112,
   "device": "NVIDIA GeForce RTX 5050 Laptop GPU",
-  "train_seconds": 145.68
+  "train_seconds": 144.31
 }

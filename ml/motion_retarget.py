@@ -71,7 +71,7 @@ def build_avatar_motion_bank(vocab_path: Path, data_dir: Path, out_path: Path):
     vocab = load_vocab(vocab_path)
     glosses = [g for g in vocab["glosses"] if g != "<BLANK>"]
 
-    # Check if any real isolated .npy clips exist per gloss
+    # Check if any real isolated .npy clips exist per gloss (always prefer *_orig.npy over *_flip.npy)
     real_clips: dict[str, Path] = {}
     iso_dir = data_dir / "isolated"
     if iso_dir.exists():
@@ -80,7 +80,8 @@ def build_avatar_motion_bank(vocab_path: Path, data_dir: Path, out_path: Path):
                 continue
             for g_dir in sorted(signer_dir.iterdir()):
                 if g_dir.is_dir() and g_dir.name.upper() not in real_clips:
-                    npys = sorted(g_dir.glob("*.npy"))
+                    origs = sorted(g_dir.glob("*_orig.npy"))
+                    npys = origs if origs else sorted(g_dir.glob("*.npy"))
                     if npys:
                         real_clips[g_dir.name.upper()] = npys[0]
 
@@ -129,6 +130,9 @@ def build_avatar_motion_bank(vocab_path: Path, data_dir: Path, out_path: Path):
                 "twoHand": two_hand,
                 "durationMs": 650,
             }
+
+    if "INDIAN" in bank:
+        bank["INDIA"] = bank["INDIAN"]
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     with open(out_path, "w", encoding="utf-8") as f:
