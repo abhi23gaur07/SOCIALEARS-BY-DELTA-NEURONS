@@ -7,6 +7,7 @@ vision_wasm*.js linguist-vendored
 *.mjs linguist-vendored
 *.wasm linguist-vendored
 *.task linguist-vendored
+*.glb linguist-vendored
 app/package-lock.json linguist-vendored
 
 # Mark generated ML weights, JSON bundles, and extracted numpy arrays

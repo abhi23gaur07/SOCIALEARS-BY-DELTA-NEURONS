@@ -1,4 +1,4 @@
-const CACHE_NAME = "socialears-isl-offline-v17";
+const CACHE_NAME = "socialears-isl-offline-v18";
 
 const CORE_ASSETS = [
   "./",
@@ -8,6 +8,7 @@ const CORE_ASSETS = [
   "./models/isl_dual_head.onnx",
   "./models/isl_bundle.json",
   "./models/isl_avatar_motions.json",
+  "./models/isl_girl_avatar.glb",
   "./mediapipe/pose_landmarker_lite.task",
   "./mediapipe/hand_landmarker.task",
   "./mediapipe/face_landmarker.task"
