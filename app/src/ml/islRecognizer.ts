@@ -81,6 +81,105 @@ function rbfSliceRanges(a: Float32Array | number[], b: number[], indices: number
   return Math.exp(-(d2 / Math.max(1, indices.length)) / scale);
 }
 
+const NUMBER_FINGER_MASKS: Record<string, [number, number, number, number]> = {
+  ONE: [1, 0, 0, 0],
+  TWO: [1, 1, 0, 0],
+  THREE: [1, 1, 1, 0],
+  FOUR: [1, 1, 1, 1]
+};
+
+function extractFingerExtensionMask(vec: Float32Array | number[], offset: number): [number, number, number, number] {
+  const pairs: Array<[number, number]> = [
+    [8, 6],   // index tip / pip
+    [12, 10], // middle tip / pip
+    [16, 14], // ring tip / pip
+    [20, 18]  // pinky tip / pip
+  ];
+  const mask: [number, number, number, number] = [0, 0, 0, 0];
+  for (let i = 0; i < pairs.length; i++) {
+    const [tip, pip] = pairs[i];
+    const tx = vec[offset + tip * 3] ?? 0;
+    const ty = vec[offset + tip * 3 + 1] ?? 0;
+    const px = vec[offset + pip * 3] ?? 0;
+    const py = vec[offset + pip * 3 + 1] ?? 0;
+    const tipDist = Math.hypot(tx, ty);
+    const pipDist = Math.max(1e-4, Math.hypot(px, py));
+    if (tipDist / pipDist >= 1.12) {
+      mask[i] = 1;
+    }
+  }
+  return mask;
+}
+
+function mirrorHandX(src: Float32Array | number[], start: number): number[] {
+  const out = new Array<number>(63);
+  for (let i = 0; i < 21; i++) {
+    out[i * 3] = -(src[start + i * 3] ?? 0);
+    out[i * 3 + 1] = src[start + i * 3 + 1] ?? 0;
+    out[i * 3 + 2] = src[start + i * 3 + 2] ?? 0;
+  }
+  return out;
+}
+
+function cosineRaw63(a: number[], b: number[], bStart: number): number {
+  let dot = 0, na = 0, nb = 0;
+  for (let i = 0; i < 63; i++) {
+    const va = a[i] ?? 0;
+    const vb = b[bStart + i] ?? 0;
+    dot += va * vb;
+    na += va * va;
+    nb += vb * vb;
+  }
+  if (na < 1e-6 || nb < 1e-6) return 0;
+  return dot / (Math.sqrt(na) * Math.sqrt(nb));
+}
+
+function scoreStaticHandshapePrototype(
+  meanVec: Float32Array,
+  proto: CustomSignPrototype,
+  hasPose: boolean
+): number {
+  const expectedMask = NUMBER_FINGER_MASKS[proto.gloss];
+  const lActive = normSliceRange(meanVec, 27, 90) > 0.3 && (!hasPose || meanVec[16] < 0.95);
+  const rActive = normSliceRange(meanVec, 90, 153) > 0.3 && (!hasPose || meanVec[19] < 0.95);
+
+  const candidates: number[] = [];
+  const evalSide = (handOffset: number) => {
+    const directL = proto.centroid_mirrored ? cosineSliceRange(meanVec, proto.centroid_mirrored, 27, 90) : 0;
+    const directR = cosineSliceRange(meanVec, proto.centroid, 90, 153);
+    let handCos = handOffset === 27 ? directL : directR;
+
+    // Also tolerate swapped camera handedness label (e.g. selfie mirror palm orientation)
+    const handSlice = Array.from(meanVec.subarray(handOffset, handOffset + 63));
+    const flippedSlice = mirrorHandX(meanVec, handOffset);
+    handCos = Math.max(
+      handCos,
+      cosineRaw63(handSlice, proto.centroid, 90),
+      proto.centroid_mirrored ? cosineRaw63(handSlice, proto.centroid_mirrored, 27) : 0,
+      cosineRaw63(flippedSlice, proto.centroid, 90),
+      proto.centroid_mirrored ? cosineRaw63(flippedSlice, proto.centroid_mirrored, 27) : 0
+    );
+
+    if (expectedMask) {
+      const obsMask = extractFingerExtensionMask(meanVec, handOffset);
+      const exact = expectedMask.every((v, idx) => obsMask[idx] === v);
+      const upCount = obsMask[0] + obsMask[1] + obsMask[2] + obsMask[3];
+      if (upCount === 0) return handCos * 0.65;
+      const bitScore = exact ? 1.0 : 0.0;
+      return 0.78 * handCos + 0.22 * bitScore;
+    }
+    const posBonus = hasPose
+      ? rbfSliceRanges(meanVec, handOffset === 27 && proto.centroid_mirrored ? proto.centroid_mirrored : proto.centroid, [15, 16, 18, 19], 0.45)
+      : 0.75;
+    return 0.72 * handCos + 0.28 * posBonus;
+  };
+
+  if (rActive) candidates.push(evalSide(90));
+  if (lActive) candidates.push(evalSide(27));
+  if (candidates.length === 0) return -1;
+  return Math.max(...candidates);
+}
+
 function computePhaseSimilarity(frames: Float32Array[], phases: number[][]): number {
   if (!phases.length || frames.length < 3) return -1;
   const third = Math.max(1, Math.floor(frames.length / 3));
@@ -148,7 +247,7 @@ export class IslRecognizer {
   private lastPartialMs = 0;
   private customPrototypes: CustomSignPrototype[] = [];
 
-  async init(modelUrl = "./models/isl_dual_head.onnx?v=27", bundleUrl = "./models/isl_bundle.json?v=27"): Promise<void> {
+  async init(modelUrl = "./models/isl_dual_head.onnx?v=28", bundleUrl = "./models/isl_bundle.json?v=28"): Promise<void> {
     // Use full origin-resolved path so Vite's /assets/*.js never resolves ./ort/ to /assets/ort/
     ort.env.wasm.wasmPaths = new URL("./ort/", window.location.href).href;
     ort.env.wasm.numThreads = 1;
@@ -199,7 +298,7 @@ export class IslRecognizer {
       this.ringBuffer.push(features);
 
       // Continuous utterance boundary: brief hold/pause while hands are still up (450 ms)
-      if (!isMoving && this.ringBuffer.length >= 16) {
+      if (!isMoving && this.ringBuffer.length >= 10) {
         if (this.pauseStartMs === null) this.pauseStartMs = nowMs;
         if (nowMs - this.pauseStartMs >= 450) {
           const seq = this.ringBuffer.slice();
@@ -219,8 +318,8 @@ export class IslRecognizer {
         return { event: "final", result: finalRes };
       }
 
-      // Live streaming partial preview every 400 ms once 16 frames accumulated
-      if (this.ringBuffer.length >= 16 && nowMs - this.lastPartialMs >= 400) {
+      // Live streaming partial preview every 350 ms once 10 frames accumulated
+      if (this.ringBuffer.length >= 10 && nowMs - this.lastPartialMs >= 350) {
         this.lastPartialMs = nowMs;
         const partial = await this.runInference(this.ringBuffer);
         return { event: "partial", result: partial };
@@ -255,22 +354,22 @@ export class IslRecognizer {
     frames: Float32Array[],
     list: Array<CustomSignPrototype & { _kind: "custom-prototype" | "real-prototype" }>,
     meanVec: Float32Array,
-    fingerMotionEnergy: number
+    fingerMotionEnergy: number,
+    hasPose: boolean
   ): { best: (CustomSignPrototype & { _kind: "custom-prototype" | "real-prototype" }) | null; bestSim: number; secondSim: number } {
     let bestSim = -1;
     let secondSim = -1;
     let best: (CustomSignPrototype & { _kind: "custom-prototype" | "real-prototype" }) | null = null;
     for (const p of list) {
-      if (p.requires_motion && fingerMotionEnergy < 0.05) continue;
-      const s1 = p.phases
-        ? computePhaseSimilarity(frames, p.phases)
-        : 0.65 * cosineSliceRange(meanVec, p.centroid, 27, 153) + 0.35 * rbfSliceRanges(meanVec, p.centroid, [15, 16, 18, 19], 0.35);
-      const s2 = p.phases_mirrored
-        ? computePhaseSimilarity(frames, p.phases_mirrored)
-        : p.centroid_mirrored
-        ? 0.65 * cosineSliceRange(meanVec, p.centroid_mirrored, 27, 153) + 0.35 * rbfSliceRanges(meanVec, p.centroid_mirrored, [15, 16, 18, 19], 0.35)
-        : -1;
-      const sim = Math.max(s1, s2);
+      if (p.requires_motion && fingerMotionEnergy < 0.04) continue;
+      let sim = -1;
+      if (p.phases) {
+        const s1 = computePhaseSimilarity(frames, p.phases);
+        const s2 = p.phases_mirrored ? computePhaseSimilarity(frames, p.phases_mirrored) : -1;
+        sim = Math.max(s1, s2);
+      } else {
+        sim = scoreStaticHandshapePrototype(meanVec, p, hasPose);
+      }
       if (sim > bestSim) {
         secondSim = bestSim;
         bestSim = sim;
@@ -303,8 +402,10 @@ export class IslRecognizer {
       fingerMotionEnergy += Math.sqrt(e) / T;
     }
 
-    const hasRaisedHand = meanVec[16] < 0.7 || meanVec[19] < 0.7;
-    const minMotion = hasRaisedHand ? 0.006 : 0.02;
+    const hasPose = normSliceRange(meanVec, 0, 27) > 0.05;
+    // Allow static raised-hand & close-up hand signs (1, 2, 3, 4, INDIAN) without requiring wrist shake
+    const hasRaisedHand = !hasPose || meanVec[16] < 0.85 || meanVec[19] < 0.85;
+    const minMotion = hasRaisedHand ? 0 : 0.02;
     if (handFrames < 6 || fingerMotionEnergy < minMotion) {
       return {
         glosses: [],
@@ -319,7 +420,7 @@ export class IslRecognizer {
     // 1. User-recorded custom counter signs (IndexedDB)
     if (this.customPrototypes.length > 0) {
       const customList = this.customPrototypes.map((p) => ({ ...p, _kind: "custom-prototype" as const }));
-      const cm = this.matchPrototypes(frames, customList, meanVec, fingerMotionEnergy);
+      const cm = this.matchPrototypes(frames, customList, meanVec, fingerMotionEnergy, hasPose);
       if (cm.best && cm.bestSim >= 0.85) {
         return {
           glosses: [cm.best.gloss],
@@ -374,11 +475,21 @@ export class IslRecognizer {
     const glossConfidence = confCount > 0 ? confSum / confCount : 0;
     const onnxGlosses = decodedIds.map((id) => this.bundle!.glosses[id] ?? "HELP");
 
-    // 3. Fallback safety net: check discriminative prototype ONLY if ONNX returned empty/uncertain
-    if ((onnxGlosses.length === 0 || glossConfidence < 0.58) && (this.bundle.builtin_prototypes?.length ?? 0) > 0) {
+    // 3. Fallback safety net: static number handshapes (1..4) or low-confidence ONNX
+    const shouldCheckProto =
+      onnxGlosses.length === 0 ||
+      glossConfidence < 0.72 ||
+      fingerMotionEnergy < 0.035 ||
+      onnxGlosses.some((g) => Boolean(NUMBER_FINGER_MASKS[g]));
+    if (shouldCheckProto && (this.bundle.builtin_prototypes?.length ?? 0) > 0) {
       const builtinList = (this.bundle.builtin_prototypes ?? []).map((p) => ({ ...p, _kind: "real-prototype" as const }));
-      const bm = this.matchPrototypes(frames, builtinList, meanVec, fingerMotionEnergy);
-      if (bm.best && bm.bestSim >= 0.88 && (bm.bestSim - bm.secondSim >= 0.04 || bm.secondSim < 0)) {
+      const bm = this.matchPrototypes(frames, builtinList, meanVec, fingerMotionEnergy, hasPose);
+      const isNum = Boolean(bm.best && NUMBER_FINGER_MASKS[bm.best.gloss]);
+      const minSim = isNum ? 0.83 : 0.88;
+      const minMargin = isNum ? 0.025 : 0.04;
+      const strongStaticNum = isNum && fingerMotionEnergy < 0.035 && bm.bestSim >= 0.9;
+      const allowOverride = strongStaticNum || (isNum && (onnxGlosses.length === 0 || glossConfidence < 0.72 || onnxGlosses.some((g) => Boolean(NUMBER_FINGER_MASKS[g])))) || onnxGlosses.length === 0 || glossConfidence < 0.58;
+      if (allowOverride && bm.best && bm.bestSim >= minSim && (bm.bestSim - bm.secondSim >= minMargin || bm.secondSim < 0)) {
         return {
           glosses: [bm.best.gloss],
           modality: bm.best.modality,

@@ -110,13 +110,13 @@ export class IslAvatar {
     this.scene.add(hemi, key, rim);
 
     this.buildFallbackHumanoid();
-    void this.loadAnimatedGirlGlb("./models/isl_girl_animated.glb?v=27");
+    void this.loadAnimatedGirlGlb("./models/isl_girl_animated.glb?v=28");
     this.resizeObserver();
     this.lastMixerTickMs = performance.now();
     this.loop(performance.now());
   }
 
-  async loadMotionBank(url = "./models/isl_avatar_motions.json?v=27"): Promise<void> {
+  async loadMotionBank(url = "./models/isl_avatar_motions.json?v=28"): Promise<void> {
     const res = await fetch(url);
     if (res.ok) {
       this.motionBank = await res.json();
