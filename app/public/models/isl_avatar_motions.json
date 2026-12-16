@@ -1,0 +1,1652 @@
+{
+  "HELLO": {
+    "type": "procedural",
+    "rTarget": [
+      0.32,
+      0.42,
+      0.25
+    ],
+    "lTarget": [
+      -0.25,
+      -0.25,
+      0.08
+    ],
+    "wave": true,
+    "durationMs": 750
+  },
+  "THANK_YOU": {
+    "type": "procedural",
+    "rTarget": [
+      0.05,
+      0.34,
+      0.32
+    ],
+    "lTarget": [
+      -0.22,
+      -0.25,
+      0.08
+    ],
+    "forward": true,
+    "durationMs": 700
+  },
+  "PLEASE": {
+    "type": "procedural",
+    "rTarget": [
+      0.02,
+      0.12,
+      0.24
+    ],
+    "lTarget": [
+      -0.22,
+      -0.25,
+      0.08
+    ],
+    "circle": true,
+    "durationMs": 750
+  },
+  "SORRY": {
+    "type": "procedural",
+    "rTarget": [
+      0.201,
+      0.247,
+      0.202
+    ],
+    "lTarget": [
+      -0.22,
+      -0.25,
+      0.08
+    ],
+    "twoHand": false,
+    "durationMs": 650
+  },
+  "HELP": {
+    "type": "procedural",
+    "rTarget": [
+      0.05,
+      0.08,
+      0.3
+    ],
+    "lTarget": [
+      -0.08,
+      0.04,
+      0.28
+    ],
+    "lift": true,
+    "durationMs": 750
+  },
+  "YES": {
+    "type": "procedural",
+    "rTarget": [
+      0.18,
+      0.22,
+      0.28
+    ],
+    "lTarget": [
+      -0.22,
+      -0.25,
+      0.08
+    ],
+    "nod": true,
+    "durationMs": 600
+  },
+  "NO": {
+    "type": "procedural",
+    "rTarget": [
+      0.18,
+      0.22,
+      0.3
+    ],
+    "lTarget": [
+      -0.22,
+      -0.25,
+      0.08
+    ],
+    "shake": true,
+    "durationMs": 650
+  },
+  "WAIT": {
+    "type": "procedural",
+    "rTarget": [
+      0.2,
+      0.16,
+      0.28
+    ],
+    "lTarget": [
+      -0.2,
+      0.16,
+      0.28
+    ],
+    "hold": true,
+    "durationMs": 700
+  },
+  "STOP": {
+    "type": "procedural",
+    "rTarget": [
+      0.234,
+      0.175,
+      0.221
+    ],
+    "lTarget": [
+      -0.234,
+      0.135,
+      0.221
+    ],
+    "twoHand": true,
+    "durationMs": 650
+  },
+  "REPEAT": {
+    "type": "procedural",
+    "rTarget": [
+      0.048,
+      0.181,
+      0.302
+    ],
+    "lTarget": [
+      -0.22,
+      -0.25,
+      0.08
+    ],
+    "twoHand": false,
+    "durationMs": 650
+  },
+  "SLOWLY": {
+    "type": "procedural",
+    "rTarget": [
+      0.182,
+      0.265,
+      0.306
+    ],
+    "lTarget": [
+      -0.182,
+      0.225,
+      0.306
+    ],
+    "twoHand": true,
+    "durationMs": 650
+  },
+  "UNDERSTAND": {
+    "type": "procedural",
+    "rTarget": [
+      0.17,
+      0.273,
+      0.226
+    ],
+    "lTarget": [
+      -0.22,
+      -0.25,
+      0.08
+    ],
+    "twoHand": false,
+    "durationMs": 650
+  },
+  "WHAT": {
+    "type": "procedural",
+    "rTarget": [
+      0.22,
+      0.16,
+      0.28
+    ],
+    "lTarget": [
+      -0.22,
+      0.16,
+      0.28
+    ],
+    "palmsUp": true,
+    "durationMs": 650
+  },
+  "WHERE": {
+    "type": "procedural",
+    "rTarget": [
+      0.24,
+      0.18,
+      0.26
+    ],
+    "lTarget": [
+      -0.24,
+      0.18,
+      0.26
+    ],
+    "palmsUp": true,
+    "durationMs": 650
+  },
+  "WHEN": {
+    "type": "procedural",
+    "rTarget": [
+      0.082,
+      0.251,
+      0.316
+    ],
+    "lTarget": [
+      -0.082,
+      0.211,
+      0.316
+    ],
+    "twoHand": true,
+    "durationMs": 650
+  },
+  "WHO": {
+    "type": "procedural",
+    "rTarget": [
+      0.127,
+      0.279,
+      0.245
+    ],
+    "lTarget": [
+      -0.22,
+      -0.25,
+      0.08
+    ],
+    "twoHand": false,
+    "durationMs": 650
+  },
+  "HOW_MUCH": {
+    "type": "procedural",
+    "rTarget": [
+      0.216,
+      0.223,
+      0.201
+    ],
+    "lTarget": [
+      -0.216,
+      0.183,
+      0.201
+    ],
+    "twoHand": true,
+    "durationMs": 650
+  },
+  "HOW_MANY": {
+    "type": "procedural",
+    "rTarget": [
+      0.04,
+      0.127,
+      0.265
+    ],
+    "lTarget": [
+      -0.22,
+      -0.25,
+      0.08
+    ],
+    "twoHand": false,
+    "durationMs": 650
+  },
+  "I": {
+    "type": "procedural",
+    "rTarget": [
+      0.211,
+      0.233,
+      0.32
+    ],
+    "lTarget": [
+      -0.211,
+      0.193,
+      0.32
+    ],
+    "twoHand": true,
+    "durationMs": 650
+  },
+  "YOU": {
+    "type": "procedural",
+    "rTarget": [
+      0.135,
+      0.28,
+      0.266
+    ],
+    "lTarget": [
+      -0.22,
+      -0.25,
+      0.08
+    ],
+    "twoHand": false,
+    "durationMs": 650
+  },
+  "MY": {
+    "type": "procedural",
+    "rTarget": [
+      0.076,
+      0.243,
+      0.201
+    ],
+    "lTarget": [
+      -0.076,
+      0.203,
+      0.201
+    ],
+    "twoHand": true,
+    "durationMs": 650
+  },
+  "YOUR": {
+    "type": "procedural",
+    "rTarget": [
+      0.239,
+      0.141,
+      0.244
+    ],
+    "lTarget": [
+      -0.22,
+      -0.25,
+      0.08
+    ],
+    "twoHand": false,
+    "durationMs": 650
+  },
+  "NEED": {
+    "type": "procedural",
+    "rTarget": [
+      0.058,
+      0.211,
+      0.316
+    ],
+    "lTarget": [
+      -0.058,
+      0.171,
+      0.316
+    ],
+    "twoHand": true,
+    "durationMs": 650
+  },
+  "HAVE": {
+    "type": "procedural",
+    "rTarget": [
+      0.162,
+      0.276,
+      0.286
+    ],
+    "lTarget": [
+      -0.22,
+      -0.25,
+      0.08
+    ],
+    "twoHand": false,
+    "durationMs": 650
+  },
+  "WANT": {
+    "type": "procedural",
+    "rTarget": [
+      0.19,
+      0.259,
+      0.208
+    ],
+    "lTarget": [
+      -0.19,
+      0.219,
+      0.208
+    ],
+    "twoHand": true,
+    "durationMs": 650
+  },
+  "GIVE": {
+    "type": "procedural",
+    "rTarget": [
+      0.045,
+      0.169,
+      0.225
+    ],
+    "lTarget": [
+      -0.22,
+      -0.25,
+      0.08
+    ],
+    "twoHand": false,
+    "durationMs": 650
+  },
+  "TAKE": {
+    "type": "procedural",
+    "rTarget": [
+      0.231,
+      0.187,
+      0.306
+    ],
+    "lTarget": [
+      -0.231,
+      0.147,
+      0.306
+    ],
+    "twoHand": true,
+    "durationMs": 650
+  },
+  "SHOW": {
+    "type": "procedural",
+    "rTarget": [
+      0.101,
+      0.268,
+      0.303
+    ],
+    "lTarget": [
+      -0.22,
+      -0.25,
+      0.08
+    ],
+    "twoHand": false,
+    "durationMs": 650
+  },
+  "SIGN": {
+    "type": "procedural",
+    "rTarget": [
+      0.12,
+      0.08,
+      0.3
+    ],
+    "lTarget": [
+      -0.1,
+      0.06,
+      0.26
+    ],
+    "write": true,
+    "durationMs": 750
+  },
+  "CHECK": {
+    "type": "procedural",
+    "rTarget": [
+      0.229,
+      0.194,
+      0.211
+    ],
+    "lTarget": [
+      -0.22,
+      -0.25,
+      0.08
+    ],
+    "twoHand": false,
+    "durationMs": 650
+  },
+  "OPEN": {
+    "type": "procedural",
+    "rTarget": [
+      0.043,
+      0.161,
+      0.29
+    ],
+    "lTarget": [
+      -0.043,
+      0.121,
+      0.29
+    ],
+    "twoHand": true,
+    "durationMs": 650
+  },
+  "CLOSE": {
+    "type": "procedural",
+    "rTarget": [
+      0.194,
+      0.255,
+      0.315
+    ],
+    "lTarget": [
+      -0.22,
+      -0.25,
+      0.08
+    ],
+    "twoHand": false,
+    "durationMs": 650
+  },
+  "CANCEL": {
+    "type": "procedural",
+    "rTarget": [
+      0.157,
+      0.278,
+      0.24
+    ],
+    "lTarget": [
+      -0.157,
+      0.238,
+      0.24
+    ],
+    "twoHand": true,
+    "durationMs": 650
+  },
+  "BOOK": {
+    "type": "procedural",
+    "rTarget": [
+      0.061,
+      0.218,
+      0.202
+    ],
+    "lTarget": [
+      -0.22,
+      -0.25,
+      0.08
+    ],
+    "twoHand": false,
+    "durationMs": 650
+  },
+  "UPDATE": {
+    "type": "procedural",
+    "rTarget": [
+      0.24,
+      0.133,
+      0.27
+    ],
+    "lTarget": [
+      -0.24,
+      0.093,
+      0.27
+    ],
+    "twoHand": true,
+    "durationMs": 650
+  },
+  "NEW": {
+    "type": "procedural",
+    "rTarget": [
+      0.072,
+      0.237,
+      0.32
+    ],
+    "lTarget": [
+      -0.22,
+      -0.25,
+      0.08
+    ],
+    "twoHand": false,
+    "durationMs": 650
+  },
+  "WORK": {
+    "type": "procedural",
+    "rTarget": [
+      0.14,
+      0.28,
+      0.261
+    ],
+    "lTarget": [
+      -0.14,
+      0.24,
+      0.261
+    ],
+    "twoHand": true,
+    "durationMs": 650
+  },
+  "RESET": {
+    "type": "procedural",
+    "rTarget": [
+      0.207,
+      0.239,
+      0.2
+    ],
+    "lTarget": [
+      -0.22,
+      -0.25,
+      0.08
+    ],
+    "twoHand": false,
+    "durationMs": 650
+  },
+  "LINK": {
+    "type": "procedural",
+    "rTarget": [
+      0.04,
+      0.135,
+      0.249
+    ],
+    "lTarget": [
+      -0.04,
+      0.095,
+      0.249
+    ],
+    "twoHand": true,
+    "durationMs": 650
+  },
+  "BANK": {
+    "type": "procedural",
+    "rTarget": [
+      0.22,
+      0.217,
+      0.318
+    ],
+    "lTarget": [
+      -0.22,
+      -0.25,
+      0.08
+    ],
+    "twoHand": false,
+    "durationMs": 650
+  },
+  "DAY": {
+    "type": "procedural",
+    "rTarget": [
+      0.122,
+      0.277,
+      0.281
+    ],
+    "lTarget": [
+      -0.122,
+      0.237,
+      0.281
+    ],
+    "twoHand": true,
+    "durationMs": 650
+  },
+  "GO": {
+    "type": "procedural",
+    "rTarget": [
+      0.087,
+      0.255,
+      0.206
+    ],
+    "lTarget": [
+      -0.22,
+      -0.25,
+      0.08
+    ],
+    "twoHand": false,
+    "durationMs": 650
+  },
+  "NOT": {
+    "type": "procedural",
+    "rTarget": [
+      0.236,
+      0.162,
+      0.229
+    ],
+    "lTarget": [
+      -0.236,
+      0.122,
+      0.229
+    ],
+    "twoHand": true,
+    "durationMs": 650
+  },
+  "ACCOUNT": {
+    "type": "procedural",
+    "rTarget": [
+      0.1,
+      0.12,
+      0.28
+    ],
+    "lTarget": [
+      -0.12,
+      0.12,
+      0.28
+    ],
+    "twoHand": true,
+    "durationMs": 700
+  },
+  "MONEY": {
+    "type": "procedural",
+    "rTarget": [
+      0.12,
+      0.14,
+      0.28
+    ],
+    "lTarget": [
+      -0.12,
+      0.1,
+      0.25
+    ],
+    "rub": true,
+    "durationMs": 700
+  },
+  "WITHDRAW": {
+    "type": "procedural",
+    "rTarget": [
+      0.14,
+      0.1,
+      0.34
+    ],
+    "lTarget": [
+      -0.1,
+      0.05,
+      0.28
+    ],
+    "pullBack": true,
+    "durationMs": 750
+  },
+  "DEPOSIT": {
+    "type": "procedural",
+    "rTarget": [
+      0.08,
+      0.14,
+      0.26
+    ],
+    "lTarget": [
+      -0.08,
+      0.04,
+      0.28
+    ],
+    "pushDown": true,
+    "durationMs": 750
+  },
+  "BALANCE": {
+    "type": "procedural",
+    "rTarget": [
+      0.236,
+      0.167,
+      0.294
+    ],
+    "lTarget": [
+      -0.22,
+      -0.25,
+      0.08
+    ],
+    "twoHand": false,
+    "durationMs": 650
+  },
+  "PASSBOOK": {
+    "type": "procedural",
+    "rTarget": [
+      0.089,
+      0.258,
+      0.312
+    ],
+    "lTarget": [
+      -0.089,
+      0.218,
+      0.312
+    ],
+    "twoHand": true,
+    "durationMs": 650
+  },
+  "ATM": {
+    "type": "procedural",
+    "rTarget": [
+      0.119,
+      0.276,
+      0.235
+    ],
+    "lTarget": [
+      -0.22,
+      -0.25,
+      0.08
+    ],
+    "twoHand": false,
+    "durationMs": 650
+  },
+  "CARD": {
+    "type": "procedural",
+    "rTarget": [
+      0.222,
+      0.213,
+      0.203
+    ],
+    "lTarget": [
+      -0.222,
+      0.173,
+      0.203
+    ],
+    "twoHand": true,
+    "durationMs": 650
+  },
+  "PIN": {
+    "type": "procedural",
+    "rTarget": [
+      0.041,
+      0.14,
+      0.275
+    ],
+    "lTarget": [
+      -0.22,
+      -0.25,
+      0.08
+    ],
+    "twoHand": false,
+    "durationMs": 650
+  },
+  "LOAN": {
+    "type": "procedural",
+    "rTarget": [
+      0.205,
+      0.242,
+      0.319
+    ],
+    "lTarget": [
+      -0.205,
+      0.202,
+      0.319
+    ],
+    "twoHand": true,
+    "durationMs": 650
+  },
+  "FORM": {
+    "type": "procedural",
+    "rTarget": [
+      0.144,
+      0.28,
+      0.256
+    ],
+    "lTarget": [
+      -0.22,
+      -0.25,
+      0.08
+    ],
+    "twoHand": false,
+    "durationMs": 650
+  },
+  "AADHAAR": {
+    "type": "procedural",
+    "rTarget": [
+      0.07,
+      0.234,
+      0.2
+    ],
+    "lTarget": [
+      -0.07,
+      0.194,
+      0.2
+    ],
+    "twoHand": true,
+    "durationMs": 650
+  },
+  "PAN": {
+    "type": "procedural",
+    "rTarget": [
+      0.24,
+      0.128,
+      0.254
+    ],
+    "lTarget": [
+      -0.22,
+      -0.25,
+      0.08
+    ],
+    "twoHand": false,
+    "durationMs": 650
+  },
+  "IFSC": {
+    "type": "procedural",
+    "rTarget": [
+      0.063,
+      0.222,
+      0.319
+    ],
+    "lTarget": [
+      -0.063,
+      0.182,
+      0.319
+    ],
+    "twoHand": true,
+    "durationMs": 650
+  },
+  "TRANSFER": {
+    "type": "procedural",
+    "rTarget": [
+      0.154,
+      0.278,
+      0.276
+    ],
+    "lTarget": [
+      -0.22,
+      -0.25,
+      0.08
+    ],
+    "twoHand": false,
+    "durationMs": 650
+  },
+  "RECEIPT": {
+    "type": "procedural",
+    "rTarget": [
+      0.197,
+      0.252,
+      0.204
+    ],
+    "lTarget": [
+      -0.197,
+      0.212,
+      0.204
+    ],
+    "twoHand": true,
+    "durationMs": 650
+  },
+  "STATEMENT_DOC": {
+    "type": "procedural",
+    "rTarget": [
+      0.043,
+      0.156,
+      0.234
+    ],
+    "lTarget": [
+      -0.22,
+      -0.25,
+      0.08
+    ],
+    "twoHand": false,
+    "durationMs": 650
+  },
+  "RUPEES": {
+    "type": "procedural",
+    "rTarget": [
+      0.227,
+      0.199,
+      0.311
+    ],
+    "lTarget": [
+      -0.227,
+      0.159,
+      0.311
+    ],
+    "twoHand": true,
+    "durationMs": 650
+  },
+  "TICKET": {
+    "type": "procedural",
+    "rTarget": [
+      0.12,
+      0.1,
+      0.3
+    ],
+    "lTarget": [
+      -0.12,
+      0.1,
+      0.3
+    ],
+    "pinch": true,
+    "durationMs": 700
+  },
+  "TRAIN": {
+    "type": "procedural",
+    "rTarget": [
+      0.1,
+      0.14,
+      0.32
+    ],
+    "lTarget": [
+      -0.1,
+      0.14,
+      0.26
+    ],
+    "slide": true,
+    "durationMs": 800
+  },
+  "PLATFORM": {
+    "type": "procedural",
+    "rTarget": [
+      0.232,
+      0.182,
+      0.217
+    ],
+    "lTarget": [
+      -0.22,
+      -0.25,
+      0.08
+    ],
+    "twoHand": false,
+    "durationMs": 650
+  },
+  "SEAT": {
+    "type": "procedural",
+    "rTarget": [
+      0.046,
+      0.173,
+      0.298
+    ],
+    "lTarget": [
+      -0.046,
+      0.133,
+      0.298
+    ],
+    "twoHand": true,
+    "durationMs": 650
+  },
+  "TIME": {
+    "type": "procedural",
+    "rTarget": [
+      0.187,
+      0.261,
+      0.31
+    ],
+    "lTarget": [
+      -0.22,
+      -0.25,
+      0.08
+    ],
+    "twoHand": false,
+    "durationMs": 650
+  },
+  "STATION": {
+    "type": "procedural",
+    "rTarget": [
+      0.165,
+      0.275,
+      0.231
+    ],
+    "lTarget": [
+      -0.165,
+      0.235,
+      0.231
+    ],
+    "twoHand": true,
+    "durationMs": 650
+  },
+  "GENERAL": {
+    "type": "procedural",
+    "rTarget": [
+      0.056,
+      0.207,
+      0.205
+    ],
+    "lTarget": [
+      -0.22,
+      -0.25,
+      0.08
+    ],
+    "twoHand": false,
+    "durationMs": 650
+  },
+  "SLEEPER": {
+    "type": "procedural",
+    "rTarget": [
+      0.239,
+      0.146,
+      0.279
+    ],
+    "lTarget": [
+      -0.239,
+      0.106,
+      0.279
+    ],
+    "twoHand": true,
+    "durationMs": 650
+  },
+  "AC": {
+    "type": "procedural",
+    "rTarget": [
+      0.078,
+      0.246,
+      0.318
+    ],
+    "lTarget": [
+      -0.22,
+      -0.25,
+      0.08
+    ],
+    "twoHand": false,
+    "durationMs": 650
+  },
+  "RETURN": {
+    "type": "procedural",
+    "rTarget": [
+      0.132,
+      0.28,
+      0.251
+    ],
+    "lTarget": [
+      -0.132,
+      0.24,
+      0.251
+    ],
+    "twoHand": true,
+    "durationMs": 650
+  },
+  "COACH": {
+    "type": "procedural",
+    "rTarget": [
+      0.213,
+      0.229,
+      0.2
+    ],
+    "lTarget": [
+      -0.22,
+      -0.25,
+      0.08
+    ],
+    "twoHand": false,
+    "durationMs": 650
+  },
+  "DELAY": {
+    "type": "procedural",
+    "rTarget": [
+      0.04,
+      0.122,
+      0.259
+    ],
+    "lTarget": [
+      -0.04,
+      0.082,
+      0.259
+    ],
+    "twoHand": true,
+    "durationMs": 650
+  },
+  "DOCTOR": {
+    "type": "procedural",
+    "rTarget": [
+      0.214,
+      0.227,
+      0.32
+    ],
+    "lTarget": [
+      -0.22,
+      -0.25,
+      0.08
+    ],
+    "twoHand": false,
+    "durationMs": 650
+  },
+  "MEDICINE": {
+    "type": "procedural",
+    "rTarget": [
+      0.08,
+      0.1,
+      0.26
+    ],
+    "lTarget": [
+      -0.08,
+      0.08,
+      0.26
+    ],
+    "circle": true,
+    "durationMs": 750
+  },
+  "FEVER": {
+    "type": "procedural",
+    "rTarget": [
+      0.06,
+      0.44,
+      0.24
+    ],
+    "lTarget": [
+      -0.22,
+      -0.25,
+      0.08
+    ],
+    "forehead": true,
+    "durationMs": 750
+  },
+  "PAIN": {
+    "type": "procedural",
+    "rTarget": [
+      0.14,
+      0.15,
+      0.28
+    ],
+    "lTarget": [
+      -0.14,
+      0.15,
+      0.28
+    ],
+    "pulse": true,
+    "durationMs": 700
+  },
+  "HEAD": {
+    "type": "procedural",
+    "rTarget": [
+      0.055,
+      0.205,
+      0.314
+    ],
+    "lTarget": [
+      -0.22,
+      -0.25,
+      0.08
+    ],
+    "twoHand": false,
+    "durationMs": 650
+  },
+  "STOMACH": {
+    "type": "procedural",
+    "rTarget": [
+      0.167,
+      0.274,
+      0.291
+    ],
+    "lTarget": [
+      -0.167,
+      0.234,
+      0.291
+    ],
+    "twoHand": true,
+    "durationMs": 650
+  },
+  "COUGH": {
+    "type": "procedural",
+    "rTarget": [
+      0.185,
+      0.263,
+      0.212
+    ],
+    "lTarget": [
+      -0.22,
+      -0.25,
+      0.08
+    ],
+    "twoHand": false,
+    "durationMs": 650
+  },
+  "PRESCRIPTION": {
+    "type": "procedural",
+    "rTarget": [
+      0.046,
+      0.176,
+      0.22
+    ],
+    "lTarget": [
+      -0.046,
+      0.136,
+      0.22
+    ],
+    "twoHand": true,
+    "durationMs": 650
+  },
+  "TABLET": {
+    "type": "procedural",
+    "rTarget": [
+      0.233,
+      0.18,
+      0.301
+    ],
+    "lTarget": [
+      -0.22,
+      -0.25,
+      0.08
+    ],
+    "twoHand": false,
+    "durationMs": 650
+  },
+  "MORNING": {
+    "type": "procedural",
+    "rTarget": [
+      0.097,
+      0.264,
+      0.307
+    ],
+    "lTarget": [
+      -0.097,
+      0.224,
+      0.307
+    ],
+    "twoHand": true,
+    "durationMs": 650
+  },
+  "NIGHT": {
+    "type": "procedural",
+    "rTarget": [
+      0.111,
+      0.273,
+      0.227
+    ],
+    "lTarget": [
+      -0.22,
+      -0.25,
+      0.08
+    ],
+    "twoHand": false,
+    "durationMs": 650
+  },
+  "BEFORE": {
+    "type": "procedural",
+    "rTarget": [
+      0.226,
+      0.202,
+      0.207
+    ],
+    "lTarget": [
+      -0.226,
+      0.162,
+      0.207
+    ],
+    "twoHand": true,
+    "durationMs": 650
+  },
+  "AFTER": {
+    "type": "procedural",
+    "rTarget": [
+      0.042,
+      0.153,
+      0.284
+    ],
+    "lTarget": [
+      -0.22,
+      -0.25,
+      0.08
+    ],
+    "twoHand": false,
+    "durationMs": 650
+  },
+  "FOOD": {
+    "type": "procedural",
+    "rTarget": [
+      0.198,
+      0.25,
+      0.317
+    ],
+    "lTarget": [
+      -0.198,
+      0.21,
+      0.317
+    ],
+    "twoHand": true,
+    "durationMs": 650
+  },
+  "WATER": {
+    "type": "procedural",
+    "rTarget": [
+      0.05,
+      0.32,
+      0.28
+    ],
+    "lTarget": [
+      -0.22,
+      -0.25,
+      0.08
+    ],
+    "tapChin": true,
+    "durationMs": 700
+  },
+  "ALLERGY": {
+    "type": "procedural",
+    "rTarget": [
+      0.064,
+      0.224,
+      0.201
+    ],
+    "lTarget": [
+      -0.064,
+      0.184,
+      0.201
+    ],
+    "twoHand": true,
+    "durationMs": 650
+  },
+  "EMERGENCY": {
+    "type": "procedural",
+    "rTarget": [
+      0.24,
+      0.125,
+      0.264
+    ],
+    "lTarget": [
+      -0.22,
+      -0.25,
+      0.08
+    ],
+    "twoHand": false,
+    "durationMs": 650
+  },
+  "APPOINTMENT": {
+    "type": "procedural",
+    "rTarget": [
+      0.068,
+      0.232,
+      0.32
+    ],
+    "lTarget": [
+      -0.068,
+      0.192,
+      0.32
+    ],
+    "twoHand": true,
+    "durationMs": 650
+  },
+  "TEST": {
+    "type": "procedural",
+    "rTarget": [
+      0.146,
+      0.28,
+      0.267
+    ],
+    "lTarget": [
+      -0.22,
+      -0.25,
+      0.08
+    ],
+    "twoHand": false,
+    "durationMs": 650
+  },
+  "NAME": {
+    "type": "procedural",
+    "rTarget": [
+      0.203,
+      0.244,
+      0.201
+    ],
+    "lTarget": [
+      -0.203,
+      0.204,
+      0.201
+    ],
+    "twoHand": true,
+    "durationMs": 650
+  },
+  "NUMBER": {
+    "type": "procedural",
+    "rTarget": [
+      0.041,
+      0.143,
+      0.243
+    ],
+    "lTarget": [
+      -0.22,
+      -0.25,
+      0.08
+    ],
+    "twoHand": false,
+    "durationMs": 650
+  },
+  "COUNTER": {
+    "type": "procedural",
+    "rTarget": [
+      0.223,
+      0.21,
+      0.316
+    ],
+    "lTarget": [
+      -0.223,
+      0.17,
+      0.316
+    ],
+    "twoHand": true,
+    "durationMs": 650
+  },
+  "TODAY": {
+    "type": "procedural",
+    "rTarget": [
+      0.117,
+      0.276,
+      0.287
+    ],
+    "lTarget": [
+      -0.22,
+      -0.25,
+      0.08
+    ],
+    "twoHand": false,
+    "durationMs": 650
+  },
+  "TOMORROW": {
+    "type": "procedural",
+    "rTarget": [
+      0.091,
+      0.26,
+      0.209
+    ],
+    "lTarget": [
+      -0.091,
+      0.22,
+      0.209
+    ],
+    "twoHand": true,
+    "durationMs": 650
+  },
+  "DONE": {
+    "type": "procedural",
+    "rTarget": [
+      0.235,
+      0.17,
+      0.224
+    ],
+    "lTarget": [
+      -0.22,
+      -0.25,
+      0.08
+    ],
+    "twoHand": false,
+    "durationMs": 650
+  },
+  "ZERO": {
+    "type": "procedural",
+    "rTarget": [
+      0.049,
+      0.186,
+      0.305
+    ],
+    "lTarget": [
+      -0.049,
+      0.146,
+      0.305
+    ],
+    "twoHand": true,
+    "durationMs": 650
+  },
+  "ONE": {
+    "type": "procedural",
+    "rTarget": [
+      0.18,
+      0.267,
+      0.304
+    ],
+    "lTarget": [
+      -0.22,
+      -0.25,
+      0.08
+    ],
+    "twoHand": false,
+    "durationMs": 650
+  },
+  "TWO": {
+    "type": "procedural",
+    "rTarget": [
+      0.173,
+      0.271,
+      0.223
+    ],
+    "lTarget": [
+      -0.173,
+      0.231,
+      0.223
+    ],
+    "twoHand": true,
+    "durationMs": 650
+  },
+  "THREE": {
+    "type": "procedural",
+    "rTarget": [
+      0.052,
+      0.196,
+      0.21
+    ],
+    "lTarget": [
+      -0.22,
+      -0.25,
+      0.08
+    ],
+    "twoHand": false,
+    "durationMs": 650
+  },
+  "FOUR": {
+    "type": "procedural",
+    "rTarget": [
+      0.237,
+      0.159,
+      0.289
+    ],
+    "lTarget": [
+      -0.237,
+      0.119,
+      0.289
+    ],
+    "twoHand": true,
+    "durationMs": 650
+  },
+  "FIVE": {
+    "type": "procedural",
+    "rTarget": [
+      0.085,
+      0.254,
+      0.315
+    ],
+    "lTarget": [
+      -0.22,
+      -0.25,
+      0.08
+    ],
+    "twoHand": false,
+    "durationMs": 650
+  },
+  "SIX": {
+    "type": "procedural",
+    "rTarget": [
+      0.124,
+      0.278,
+      0.241
+    ],
+    "lTarget": [
+      -0.124,
+      0.238,
+      0.241
+    ],
+    "twoHand": true,
+    "durationMs": 650
+  },
+  "SEVEN": {
+    "type": "procedural",
+    "rTarget": [
+      0.218,
+      0.219,
+      0.202
+    ],
+    "lTarget": [
+      -0.22,
+      -0.25,
+      0.08
+    ],
+    "twoHand": false,
+    "durationMs": 650
+  },
+  "EIGHT": {
+    "type": "procedural",
+    "rTarget": [
+      0.04,
+      0.132,
+      0.269
+    ],
+    "lTarget": [
+      -0.04,
+      0.092,
+      0.269
+    ],
+    "twoHand": true,
+    "durationMs": 650
+  },
+  "NINE": {
+    "type": "procedural",
+    "rTarget": [
+      0.209,
+      0.236,
+      0.32
+    ],
+    "lTarget": [
+      -0.22,
+      -0.25,
+      0.08
+    ],
+    "twoHand": false,
+    "durationMs": 650
+  },
+  "HUNDRED": {
+    "type": "procedural",
+    "rTarget": [
+      0.139,
+      0.28,
+      0.262
+    ],
+    "lTarget": [
+      -0.139,
+      0.24,
+      0.262
+    ],
+    "twoHand": true,
+    "durationMs": 650
+  },
+  "THOUSAND": {
+    "type": "procedural",
+    "rTarget": [
+      0.074,
+      0.24,
+      0.2
+    ],
+    "lTarget": [
+      -0.22,
+      -0.25,
+      0.08
+    ],
+    "twoHand": false,
+    "durationMs": 650
+  }
+}

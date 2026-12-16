@@ -1,0 +1,693 @@
+{
+  "version": "1.0.0",
+  "domain": "Indian Sign Language (ISL) Workplace Communication (Bank, Railway, Pharmacy/Hospital, Govt Desk)",
+  "modalities": [
+    "STATEMENT",
+    "YES_NO_Q",
+    "WH_Q",
+    "NEGATION"
+  ],
+  "glosses": [
+    "<BLANK>",
+    "HELLO",
+    "THANK_YOU",
+    "PLEASE",
+    "SORRY",
+    "HELP",
+    "YES",
+    "NO",
+    "WAIT",
+    "STOP",
+    "REPEAT",
+    "SLOWLY",
+    "UNDERSTAND",
+    "WHAT",
+    "WHERE",
+    "WHEN",
+    "WHO",
+    "HOW_MUCH",
+    "HOW_MANY",
+    "I",
+    "YOU",
+    "MY",
+    "YOUR",
+    "NEED",
+    "HAVE",
+    "WANT",
+    "GIVE",
+    "TAKE",
+    "SHOW",
+    "SIGN",
+    "CHECK",
+    "OPEN",
+    "CLOSE",
+    "CANCEL",
+    "BOOK",
+    "UPDATE",
+    "NEW",
+    "WORK",
+    "RESET",
+    "LINK",
+    "BANK",
+    "DAY",
+    "GO",
+    "NOT",
+    "ACCOUNT",
+    "MONEY",
+    "WITHDRAW",
+    "DEPOSIT",
+    "BALANCE",
+    "PASSBOOK",
+    "ATM",
+    "CARD",
+    "PIN",
+    "LOAN",
+    "FORM",
+    "AADHAAR",
+    "PAN",
+    "IFSC",
+    "TRANSFER",
+    "RECEIPT",
+    "STATEMENT_DOC",
+    "RUPEES",
+    "TICKET",
+    "TRAIN",
+    "PLATFORM",
+    "SEAT",
+    "TIME",
+    "STATION",
+    "GENERAL",
+    "SLEEPER",
+    "AC",
+    "RETURN",
+    "COACH",
+    "DELAY",
+    "DOCTOR",
+    "MEDICINE",
+    "FEVER",
+    "PAIN",
+    "HEAD",
+    "STOMACH",
+    "COUGH",
+    "PRESCRIPTION",
+    "TABLET",
+    "MORNING",
+    "NIGHT",
+    "BEFORE",
+    "AFTER",
+    "FOOD",
+    "WATER",
+    "ALLERGY",
+    "EMERGENCY",
+    "APPOINTMENT",
+    "TEST",
+    "NAME",
+    "NUMBER",
+    "COUNTER",
+    "TODAY",
+    "TOMORROW",
+    "DONE",
+    "ZERO",
+    "ONE",
+    "TWO",
+    "THREE",
+    "FOUR",
+    "FIVE",
+    "SIX",
+    "SEVEN",
+    "EIGHT",
+    "NINE",
+    "HUNDRED",
+    "THOUSAND"
+  ],
+  "grammar_templates": [
+    {
+      "glosses": [
+        "HELLO",
+        "HELP",
+        "NEED"
+      ],
+      "modality": "STATEMENT",
+      "sentence": "Hello, I need help."
+    },
+    {
+      "glosses": [
+        "MY",
+        "ACCOUNT",
+        "MONEY",
+        "WITHDRAW",
+        "WANT"
+      ],
+      "modality": "STATEMENT",
+      "sentence": "I want to withdraw money from my account."
+    },
+    {
+      "glosses": [
+        "ACCOUNT",
+        "MONEY",
+        "WITHDRAW",
+        "STATEMENT_DOC"
+      ],
+      "modality": "STATEMENT",
+      "sentence": "I want to withdraw money and get my account statement."
+    },
+    {
+      "glosses": [
+        "MY",
+        "ACCOUNT",
+        "MONEY",
+        "DEPOSIT",
+        "WANT"
+      ],
+      "modality": "STATEMENT",
+      "sentence": "I want to deposit money into my account."
+    },
+    {
+      "glosses": [
+        "MY",
+        "ACCOUNT",
+        "BALANCE",
+        "CHECK",
+        "WANT"
+      ],
+      "modality": "STATEMENT",
+      "sentence": "Please check my account balance."
+    },
+    {
+      "glosses": [
+        "PASSBOOK",
+        "UPDATE",
+        "PLEASE"
+      ],
+      "modality": "STATEMENT",
+      "sentence": "Please update my passbook."
+    },
+    {
+      "glosses": [
+        "PASSBOOK",
+        "NEED"
+      ],
+      "modality": "STATEMENT",
+      "sentence": "I need my passbook."
+    },
+    {
+      "glosses": [
+        "NEW",
+        "ACCOUNT",
+        "OPEN",
+        "WANT"
+      ],
+      "modality": "STATEMENT",
+      "sentence": "I want to open a new bank account."
+    },
+    {
+      "glosses": [
+        "ACCOUNT",
+        "OPEN",
+        "FORM",
+        "GIVE"
+      ],
+      "modality": "STATEMENT",
+      "sentence": "Please give me an account opening form."
+    },
+    {
+      "glosses": [
+        "ATM",
+        "CARD",
+        "NOT",
+        "WORK"
+      ],
+      "modality": "NEGATION",
+      "sentence": "My ATM card is not working."
+    },
+    {
+      "glosses": [
+        "ATM",
+        "CARD",
+        "PIN",
+        "RESET",
+        "NEED"
+      ],
+      "modality": "STATEMENT",
+      "sentence": "I need to reset my ATM card PIN."
+    },
+    {
+      "glosses": [
+        "AADHAAR",
+        "PAN",
+        "CARD",
+        "HAVE"
+      ],
+      "modality": "STATEMENT",
+      "sentence": "I have my Aadhaar and PAN card."
+    },
+    {
+      "glosses": [
+        "AADHAAR",
+        "CARD",
+        "LINK",
+        "WANT"
+      ],
+      "modality": "STATEMENT",
+      "sentence": "I want to link my Aadhaar card."
+    },
+    {
+      "glosses": [
+        "RECEIPT",
+        "GIVE",
+        "PLEASE"
+      ],
+      "modality": "STATEMENT",
+      "sentence": "Please give me the receipt."
+    },
+    {
+      "glosses": [
+        "BANK",
+        "COUNTER",
+        "WHERE"
+      ],
+      "modality": "WH_Q",
+      "sentence": "Where is the bank counter?"
+    },
+    {
+      "glosses": [
+        "SIGN",
+        "WHERE"
+      ],
+      "modality": "WH_Q",
+      "sentence": "Where should I sign?"
+    },
+    {
+      "glosses": [
+        "MONEY",
+        "HOW_MUCH"
+      ],
+      "modality": "WH_Q",
+      "sentence": "How much money?"
+    },
+    {
+      "glosses": [
+        "WAIT",
+        "TIME",
+        "HOW_MUCH"
+      ],
+      "modality": "WH_Q",
+      "sentence": "How long do I have to wait?"
+    },
+    {
+      "glosses": [
+        "FIVE",
+        "HUNDRED",
+        "RUPEES",
+        "WITHDRAW"
+      ],
+      "modality": "STATEMENT",
+      "sentence": "I want to withdraw five hundred rupees."
+    },
+    {
+      "glosses": [
+        "ONE",
+        "THOUSAND",
+        "RUPEES",
+        "DEPOSIT"
+      ],
+      "modality": "STATEMENT",
+      "sentence": "I want to deposit one thousand rupees."
+    },
+    {
+      "glosses": [
+        "TICKET",
+        "BOOK",
+        "WANT"
+      ],
+      "modality": "STATEMENT",
+      "sentence": "I want to book a train ticket."
+    },
+    {
+      "glosses": [
+        "TICKET",
+        "CANCEL",
+        "WANT"
+      ],
+      "modality": "STATEMENT",
+      "sentence": "I want to cancel my ticket."
+    },
+    {
+      "glosses": [
+        "TODAY",
+        "TRAIN",
+        "TICKET",
+        "HAVE"
+      ],
+      "modality": "YES_NO_Q",
+      "sentence": "Do you have a train ticket for today?"
+    },
+    {
+      "glosses": [
+        "TRAIN",
+        "PLATFORM",
+        "WHERE"
+      ],
+      "modality": "WH_Q",
+      "sentence": "Which platform is the train on?"
+    },
+    {
+      "glosses": [
+        "TRAIN",
+        "TIME",
+        "WHAT"
+      ],
+      "modality": "WH_Q",
+      "sentence": "What time is the train?"
+    },
+    {
+      "glosses": [
+        "TRAIN",
+        "DELAY"
+      ],
+      "modality": "YES_NO_Q",
+      "sentence": "Is the train delayed?"
+    },
+    {
+      "glosses": [
+        "TICKET",
+        "HOW_MUCH",
+        "RUPEES"
+      ],
+      "modality": "WH_Q",
+      "sentence": "How many rupees is the ticket?"
+    },
+    {
+      "glosses": [
+        "SLEEPER",
+        "TICKET",
+        "TWO",
+        "GIVE"
+      ],
+      "modality": "STATEMENT",
+      "sentence": "Please give me two sleeper tickets."
+    },
+    {
+      "glosses": [
+        "GENERAL",
+        "TICKET",
+        "ONE",
+        "NEED"
+      ],
+      "modality": "STATEMENT",
+      "sentence": "I need one general ticket."
+    },
+    {
+      "glosses": [
+        "RETURN",
+        "TICKET",
+        "NEED"
+      ],
+      "modality": "STATEMENT",
+      "sentence": "I need a return ticket."
+    },
+    {
+      "glosses": [
+        "SEAT",
+        "NUMBER",
+        "WHAT"
+      ],
+      "modality": "WH_Q",
+      "sentence": "What is my seat number?"
+    },
+    {
+      "glosses": [
+        "FEVER",
+        "MEDICINE",
+        "HAVE"
+      ],
+      "modality": "YES_NO_Q",
+      "sentence": "Do you have medicine for fever?"
+    },
+    {
+      "glosses": [
+        "HEAD",
+        "PAIN",
+        "HAVE"
+      ],
+      "modality": "STATEMENT",
+      "sentence": "I have a headache."
+    },
+    {
+      "glosses": [
+        "STOMACH",
+        "PAIN",
+        "HAVE"
+      ],
+      "modality": "STATEMENT",
+      "sentence": "I have stomach pain."
+    },
+    {
+      "glosses": [
+        "COUGH",
+        "FEVER",
+        "TWO",
+        "DAY"
+      ],
+      "modality": "STATEMENT",
+      "sentence": "I have had cough and fever for two days."
+    },
+    {
+      "glosses": [
+        "DOCTOR",
+        "APPOINTMENT",
+        "NEED"
+      ],
+      "modality": "STATEMENT",
+      "sentence": "I need a doctor appointment."
+    },
+    {
+      "glosses": [
+        "PRESCRIPTION",
+        "MEDICINE",
+        "GIVE"
+      ],
+      "modality": "STATEMENT",
+      "sentence": "Please give me the medicines on this prescription."
+    },
+    {
+      "glosses": [
+        "MEDICINE",
+        "TAKE",
+        "WHEN"
+      ],
+      "modality": "WH_Q",
+      "sentence": "When should I take this medicine?"
+    },
+    {
+      "glosses": [
+        "MORNING",
+        "NIGHT",
+        "FOOD",
+        "AFTER"
+      ],
+      "modality": "STATEMENT",
+      "sentence": "Take it morning and night after food."
+    },
+    {
+      "glosses": [
+        "ALLERGY",
+        "HAVE",
+        "NO"
+      ],
+      "modality": "NEGATION",
+      "sentence": "No, I do not have any allergy."
+    },
+    {
+      "glosses": [
+        "EMERGENCY",
+        "DOCTOR",
+        "HELP",
+        "NEED"
+      ],
+      "modality": "STATEMENT",
+      "sentence": "It is an emergency, I need a doctor right now."
+    },
+    {
+      "glosses": [
+        "WATER",
+        "GIVE",
+        "PLEASE"
+      ],
+      "modality": "STATEMENT",
+      "sentence": "Please give me some water."
+    },
+    {
+      "glosses": [
+        "UNDERSTAND",
+        "NO"
+      ],
+      "modality": "NEGATION",
+      "sentence": "I do not understand."
+    },
+    {
+      "glosses": [
+        "PLEASE",
+        "SLOWLY",
+        "REPEAT"
+      ],
+      "modality": "STATEMENT",
+      "sentence": "Please repeat that slowly."
+    },
+    {
+      "glosses": [
+        "YOUR",
+        "NAME",
+        "WHAT"
+      ],
+      "modality": "WH_Q",
+      "sentence": "What is your name?"
+    },
+    {
+      "glosses": [
+        "THANK_YOU",
+        "HELP"
+      ],
+      "modality": "STATEMENT",
+      "sentence": "Thank you for your help."
+    }
+  ],
+  "quick_counter_phrases": [
+    {
+      "category": "Bank",
+      "text": "Please wait 2 minutes",
+      "glosses": [
+        "PLEASE",
+        "WAIT",
+        "TWO"
+      ]
+    },
+    {
+      "category": "Bank",
+      "text": "Please sign here",
+      "glosses": [
+        "PLEASE",
+        "SIGN"
+      ]
+    },
+    {
+      "category": "Bank",
+      "text": "Show your Aadhaar card",
+      "glosses": [
+        "YOUR",
+        "AADHAAR",
+        "SHOW"
+      ]
+    },
+    {
+      "category": "Bank",
+      "text": "Enter your PIN",
+      "glosses": [
+        "YOUR",
+        "PIN",
+        "SIGN"
+      ]
+    },
+    {
+      "category": "Bank",
+      "text": "Your transaction is done",
+      "glosses": [
+        "YOUR",
+        "MONEY",
+        "DONE"
+      ]
+    },
+    {
+      "category": "Railway",
+      "text": "Which station do you want to go to?",
+      "glosses": [
+        "STATION",
+        "WHERE",
+        "GO"
+      ]
+    },
+    {
+      "category": "Railway",
+      "text": "Train is on platform 2",
+      "glosses": [
+        "TRAIN",
+        "PLATFORM",
+        "TWO"
+      ]
+    },
+    {
+      "category": "Railway",
+      "text": "Show your ID and ticket",
+      "glosses": [
+        "YOUR",
+        "AADHAAR",
+        "TICKET",
+        "SHOW"
+      ]
+    },
+    {
+      "category": "Hospital",
+      "text": "Take 1 tablet morning and night after food",
+      "glosses": [
+        "ONE",
+        "TABLET",
+        "MORNING",
+        "NIGHT",
+        "FOOD",
+        "AFTER",
+        "TAKE"
+      ]
+    },
+    {
+      "category": "Hospital",
+      "text": "Do you have any allergy?",
+      "glosses": [
+        "ALLERGY",
+        "HAVE"
+      ]
+    },
+    {
+      "category": "Hospital",
+      "text": "Wait at counter 3 for the doctor",
+      "glosses": [
+        "DOCTOR",
+        "COUNTER",
+        "THREE",
+        "WAIT"
+      ]
+    }
+  ],
+  "model_file": "isl_dual_head.onnx",
+  "quantized": true,
+  "input_dim": 204,
+  "metrics": {
+    "loss": 0.00015831025223672876,
+    "wer": 0.0,
+    "sentence_acc": 1.0,
+    "modality_acc": 1.0,
+    "samples": 276,
+    "epoch": 27,
+    "data_source": "synthetic_bootstrap_prototype",
+    "train_signers": [
+      "synth_signer_00",
+      "synth_signer_01",
+      "synth_signer_02",
+      "synth_signer_03",
+      "synth_signer_04",
+      "synth_signer_05",
+      "synth_signer_06",
+      "synth_signer_07"
+    ],
+    "unseen_test_signers": [
+      "synth_signer_08",
+      "synth_signer_09"
+    ],
+    "train_samples": 1104,
+    "test_samples": 276,
+    "num_glosses": 111,
+    "device": "NVIDIA GeForce RTX 5050 Laptop GPU",
+    "train_seconds": 70.15
+  },
+  "onnx_size_mb": 3.07,
+  "cpu_bench_ms": 1.23
+}

@@ -1,0 +1,19 @@
+# Python & ML environments
+ml/.venv/
+ml/raw_include/
+ml/__pycache__/
+**/__pycache__/
+*.pyc
+
+# Node & Vite build artifacts
+app/node_modules/
+app/dist/
+
+# Desktop reference screenshots
+Screenshot (*).png
+WhatsApp Image*.jpeg
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/

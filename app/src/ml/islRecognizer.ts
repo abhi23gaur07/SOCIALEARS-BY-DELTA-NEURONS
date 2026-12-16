@@ -1,0 +1,223 @@
+import * as ort from "onnxruntime-web";
+
+export interface IslBundle {
+  version: string;
+  glosses: string[];
+  modalities: string[];
+  grammar_templates: Array<{ glosses: string[]; modality: string; sentence: string }>;
+  quick_counter_phrases: Array<{ category: string; text: string; glosses: string[] }>;
+  onnx_size_mb?: number;
+  metrics?: Record<string, unknown>;
+}
+
+export interface RecognitionResult {
+  glosses: string[];
+  modality: string;
+  modalityConfidence: number;
+  inferenceMs: number;
+  source: "onnx-model" | "custom-prototype";
+}
+
+export interface CustomSignPrototype {
+  gloss: string;
+  sentence: string;
+  modality: string;
+  centroid: number[]; // 204-dim mean vector
+}
+
+function argmax(arr: Float32Array, offset: number, len: number): number {
+  let bestIdx = 0;
+  let bestVal = arr[offset];
+  for (let i = 1; i < len; i++) {
+    if (arr[offset + i] > bestVal) {
+      bestVal = arr[offset + i];
+      bestIdx = i;
+    }
+  }
+  return bestIdx;
+}
+
+function softmax(arr: Float32Array): number[] {
+  const maxVal = Math.max(...arr);
+  const exps = Array.from(arr, (v) => Math.exp(v - maxVal));
+  const sum = exps.reduce((a, b) => a + b, 0) || 1;
+  return exps.map((e) => e / sum);
+}
+
+function cosineSimilarity(a: Float32Array | number[], b: number[]): number {
+  let dot = 0, na = 0, nb = 0;
+  for (let i = 0; i < b.length; i++) {
+    dot += a[i] * b[i];
+    na += a[i] * a[i];
+    nb += b[i] * b[i];
+  }
+  return dot / (Math.sqrt(na) * Math.sqrt(nb) + 1e-8);
+}
+
+export class IslRecognizer {
+  private session: ort.InferenceSession | null = null;
+  public bundle: IslBundle | null = null;
+  private ringBuffer: Float32Array[] = [];
+  private readonly maxBufferFrames = 120;
+  private activeSigning = false;
+  private settleStartMs: number | null = null;
+  private lastPartialMs = 0;
+  private customPrototypes: CustomSignPrototype[] = [];
+
+  async init(modelUrl = "./models/isl_dual_head.onnx", bundleUrl = "./models/isl_bundle.json"): Promise<void> {
+    // Use full origin-resolved path so Vite's /assets/*.js never resolves ./ort/ to /assets/ort/
+    ort.env.wasm.wasmPaths = new URL("./ort/", window.location.href).href;
+    ort.env.wasm.numThreads = 1;
+    ort.env.wasm.proxy = false;
+
+    const bundleRes = await fetch(bundleUrl);
+    if (!bundleRes.ok) throw new Error(`Failed to load ${bundleUrl}`);
+    this.bundle = await bundleRes.json();
+
+    this.session = await ort.InferenceSession.create(modelUrl, {
+      executionProviders: ["wasm"]
+    });
+  }
+
+  setCustomPrototypes(protos: CustomSignPrototype[]): void {
+    this.customPrototypes = protos;
+  }
+
+  clearBuffer(): void {
+    this.ringBuffer = [];
+    this.activeSigning = false;
+    this.settleStartMs = null;
+  }
+
+  getBufferLength(): number {
+    return this.ringBuffer.length;
+  }
+
+  /**
+   * Push one 204-dim frame into the rolling buffer and apply Motion-Energy Endpointing:
+   * - Starts recording active sequence when hands are raised or wrist energy spikes.
+   * - Emits partial glosses every 400 ms while signing.
+   * - Triggers final sentence inference 250 ms after hands settle / drop.
+   */
+  async pushFrame(
+    features: Float32Array,
+    wristEnergy: number,
+    handsAboveRest: boolean,
+    nowMs: number
+  ): Promise<{ event: "idle" | "partial" | "final"; result?: RecognitionResult }> {
+    const motionThreshold = 0.045;
+    const isMoving = wristEnergy > motionThreshold || handsAboveRest;
+
+    if (isMoving) {
+      this.activeSigning = true;
+      this.settleStartMs = null;
+      this.ringBuffer.push(features);
+      if (this.ringBuffer.length > this.maxBufferFrames) {
+        this.ringBuffer.shift();
+      }
+
+      if (this.ringBuffer.length >= 16 && nowMs - this.lastPartialMs >= 400) {
+        this.lastPartialMs = nowMs;
+        const partial = await this.runInference(this.ringBuffer);
+        return { event: "partial", result: partial };
+      }
+      return { event: "idle" };
+    }
+
+    if (this.activeSigning) {
+      if (this.settleStartMs === null) {
+        this.settleStartMs = nowMs;
+      }
+      // 250ms settle window -> instant final inference
+      if (nowMs - this.settleStartMs >= 250) {
+        const seq = this.ringBuffer.slice();
+        this.clearBuffer();
+        if (seq.length >= 10) {
+          const finalRes = await this.runInference(seq);
+          return { event: "final", result: finalRes };
+        }
+      }
+    }
+
+    return { event: "idle" };
+  }
+
+  async runManualSequence(frames: Float32Array[]): Promise<RecognitionResult> {
+    return this.runInference(frames);
+  }
+
+  private async runInference(frames: Float32Array[]): Promise<RecognitionResult> {
+    if (!this.bundle) {
+      throw new Error("IslRecognizer not initialized");
+    }
+    const t0 = performance.now();
+    const T = frames.length;
+
+    // Optional check against user-recorded custom workplace signs in IndexedDB
+    if (this.customPrototypes.length > 0) {
+      const meanVec = new Float32Array(204);
+      for (const f of frames) {
+        for (let d = 0; d < 204; d++) meanVec[d] += f[d] / T;
+      }
+      let bestSim = -1;
+      let bestProto: CustomSignPrototype | null = null;
+      for (const p of this.customPrototypes) {
+        const sim = cosineSimilarity(meanVec, p.centroid);
+        if (sim > bestSim) {
+          bestSim = sim;
+          bestProto = p;
+        }
+      }
+      if (bestProto && bestSim >= 0.88) {
+        return {
+          glosses: [bestProto.gloss],
+          modality: bestProto.modality,
+          modalityConfidence: bestSim,
+          inferenceMs: Math.round((performance.now() - t0) * 10) / 10,
+          source: "custom-prototype"
+        };
+      }
+    }
+
+    if (!this.session) {
+      throw new Error("ONNX session not loaded");
+    }
+
+    const flat = new Float32Array(T * 204);
+    for (let t = 0; t < T; t++) {
+      flat.set(frames[t], t * 204);
+    }
+
+    const inputTensor = new ort.Tensor("float32", flat, [1, T, 204]);
+    const outputs = await this.session.run({ features: inputTensor });
+
+    const glossLogits = outputs.gloss_logits.data as Float32Array;
+    const modLogits = outputs.modality_logits.data as Float32Array;
+    const numGlosses = this.bundle.glosses.length;
+
+    // Greedy CTC decoding
+    const decodedIds: number[] = [];
+    let prev = -1;
+    for (let t = 0; t < T; t++) {
+      const tok = argmax(glossLogits, t * numGlosses, numGlosses);
+      if (tok !== 0 && tok !== prev) {
+        decodedIds.push(tok);
+      }
+      prev = tok;
+    }
+
+    const modProbs = softmax(modLogits);
+    let modIdx = 0;
+    for (let i = 1; i < modProbs.length; i++) {
+      if (modProbs[i] > modProbs[modIdx]) modIdx = i;
+    }
+
+    return {
+      glosses: decodedIds.map((id) => this.bundle!.glosses[id] ?? "HELP"),
+      modality: this.bundle.modalities[modIdx] ?? "STATEMENT",
+      modalityConfidence: modProbs[modIdx] ?? 0.5,
+      inferenceMs: Math.round((performance.now() - t0) * 10) / 10,
+      source: "onnx-model"
+    };
+  }
+}

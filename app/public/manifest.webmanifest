@@ -1,0 +1,17 @@
+{
+  "name": "SocialEars by Delta Neurons",
+  "short_name": "SocialEars",
+  "description": "Two-way offline Indian Sign Language (ISL) to Speech & 3D Avatar translator for Banks, Railways, Hospitals & Govt offices.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#070d19",
+  "theme_color": "#0b1220",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
