@@ -148,7 +148,7 @@ export class IslRecognizer {
   private lastPartialMs = 0;
   private customPrototypes: CustomSignPrototype[] = [];
 
-  async init(modelUrl = "./models/isl_dual_head.onnx", bundleUrl = "./models/isl_bundle.json"): Promise<void> {
+  async init(modelUrl = "./models/isl_dual_head.onnx?v=26", bundleUrl = "./models/isl_bundle.json?v=26"): Promise<void> {
     // Use full origin-resolved path so Vite's /assets/*.js never resolves ./ort/ to /assets/ort/
     ort.env.wasm.wasmPaths = new URL("./ort/", window.location.href).href;
     ort.env.wasm.numThreads = 1;
@@ -303,7 +303,9 @@ export class IslRecognizer {
       fingerMotionEnergy += Math.sqrt(e) / T;
     }
 
-    if (handFrames < 6 || fingerMotionEnergy < 0.025) {
+    const hasRaisedHand = meanVec[16] < 0.7 || meanVec[19] < 0.7;
+    const minMotion = hasRaisedHand ? 0.006 : 0.02;
+    if (handFrames < 6 || fingerMotionEnergy < minMotion) {
       return {
         glosses: [],
         modality: "STATEMENT",

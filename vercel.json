@@ -10,6 +10,12 @@
       ]
     },
     {
+      "source": "/models/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }
+      ]
+    },
+    {
       "source": "/(.*)",
       "headers": [
         { "key": "Cross-Origin-Opener-Policy", "value": "same-origin" },
@@ -17,7 +23,7 @@
       ]
     },
     {
-      "source": "/(.*)\\.(wasm|mjs|onnx|task|glb)",
+      "source": "/(assets|ort|mediapipe)/(.*)\\.(wasm|mjs|task|js|css)",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
       ]
