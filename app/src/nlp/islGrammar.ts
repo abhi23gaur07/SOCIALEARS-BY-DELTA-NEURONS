@@ -48,6 +48,8 @@ const SYNONYMS: Record<string, string> = {
   "RUPAY": "RUPEES",
   "BANKING": "BANK",
   "COUNTER": "COUNTER",
+  "INDIA": "INDIAN",
+  "INDIANS": "INDIAN",
   "STATEMENT": "STATEMENT_DOC",
   "SIGNATURE": "SIGN",
   "SIGNING": "SIGN",

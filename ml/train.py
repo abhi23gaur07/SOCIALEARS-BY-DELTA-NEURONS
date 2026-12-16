@@ -168,9 +168,16 @@ def main():
         rng = np.random.default_rng(42)
         isolated = [r for r in records if len(r.gloss_ids) == 1]
         if isolated:
-            synth_cont = build_synthetic_continuous_from_isolated(isolated, vocab, rng, num_samples=max(400, len(isolated) * 3))
+            synth_cont = build_synthetic_continuous_from_isolated(isolated, vocab, rng, num_samples=max(200, len(isolated) * 3))
             records.extend(synth_cont)
-            print(f"[ISL Train] Loaded {len(records)} samples (real + stitched continuous)")
+        real_gloss_count = len({g for r in records for g in r.gloss_ids})
+        if args.bootstrap_demo and real_gloss_count < 5:
+            data_source = "hybrid_real_plus_bootstrap"
+            # Repeat real samples so the model learns them strongly alongside bootstrap classes
+            records = records * 12 + generate_bootstrap_signer_data(vocab, num_signers=10)
+            print(f"[ISL Train] Hybrid training: merged real extracted clips + bootstrap across {len(records)} sequences")
+        else:
+            print(f"[ISL Train] Loaded {len(records)} real samples (isolated + stitched continuous)")
     elif args.bootstrap_demo:
         data_source = "synthetic_bootstrap_prototype"
         records = generate_bootstrap_signer_data(vocab, num_signers=10)

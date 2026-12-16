@@ -1,11 +1,20 @@
 import * as ort from "onnxruntime-web";
 
+export interface CustomSignPrototype {
+  gloss: string;
+  sentence: string;
+  modality: string;
+  centroid: number[]; // 204-dim mean vector
+  centroid_mirrored?: number[];
+}
+
 export interface IslBundle {
   version: string;
   glosses: string[];
   modalities: string[];
   grammar_templates: Array<{ glosses: string[]; modality: string; sentence: string }>;
   quick_counter_phrases: Array<{ category: string; text: string; glosses: string[] }>;
+  builtin_prototypes?: CustomSignPrototype[];
   onnx_size_mb?: number;
   metrics?: Record<string, unknown>;
 }
@@ -16,13 +25,6 @@ export interface RecognitionResult {
   modalityConfidence: number;
   inferenceMs: number;
   source: "onnx-model" | "custom-prototype";
-}
-
-export interface CustomSignPrototype {
-  gloss: string;
-  sentence: string;
-  modality: string;
-  centroid: number[]; // 204-dim mean vector
 }
 
 function argmax(arr: Float32Array, offset: number, len: number): number {
@@ -44,9 +46,10 @@ function softmax(arr: Float32Array): number[] {
   return exps.map((e) => e / sum);
 }
 
-function cosineSimilarity(a: Float32Array | number[], b: number[]): number {
+function cosineSimilaritySlice(a: Float32Array | number[], b: number[], limit = 163): number {
   let dot = 0, na = 0, nb = 0;
-  for (let i = 0; i < b.length; i++) {
+  const n = Math.min(a.length, b.length, limit);
+  for (let i = 0; i < n; i++) {
     dot += a[i] * b[i];
     na += a[i] * a[i];
     nb += b[i] * b[i];
@@ -175,22 +178,25 @@ export class IslRecognizer {
     const t0 = performance.now();
     const T = frames.length;
 
-    // Optional check against user-recorded custom workplace signs in IndexedDB
-    if (this.customPrototypes.length > 0) {
+    // Match against user-recorded custom signs + built-in real MediaPipe sign prototypes
+    const allProtos = [...this.customPrototypes, ...(this.bundle.builtin_prototypes ?? [])];
+    if (allProtos.length > 0) {
       const meanVec = new Float32Array(204);
       for (const f of frames) {
         for (let d = 0; d < 204; d++) meanVec[d] += f[d] / T;
       }
       let bestSim = -1;
       let bestProto: CustomSignPrototype | null = null;
-      for (const p of this.customPrototypes) {
-        const sim = cosineSimilarity(meanVec, p.centroid);
+      for (const p of allProtos) {
+        const s1 = cosineSimilaritySlice(meanVec, p.centroid, 163);
+        const s2 = p.centroid_mirrored ? cosineSimilaritySlice(meanVec, p.centroid_mirrored, 163) : -1;
+        const sim = Math.max(s1, s2);
         if (sim > bestSim) {
           bestSim = sim;
           bestProto = p;
         }
       }
-      if (bestProto && bestSim >= 0.88) {
+      if (bestProto && bestSim >= 0.84) {
         return {
           glosses: [bestProto.gloss],
           modality: bestProto.modality,

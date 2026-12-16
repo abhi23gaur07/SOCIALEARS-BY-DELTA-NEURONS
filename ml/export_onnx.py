@@ -85,11 +85,18 @@ def main():
     diff_g = float(np.max(np.abs(ort_out[0] - pt_g.numpy())))
     diff_m = float(np.max(np.abs(ort_out[1] - pt_m.numpy())))
 
+    builtin_protos = []
+    proto_path = args.vocab.parent / "builtin_prototypes.json"
+    if proto_path.exists():
+        with open(proto_path, "r", encoding="utf-8") as f:
+            builtin_protos = json.load(f)
+
     bundle = {
         **vocab,
         "model_file": "isl_dual_head.onnx",
         "quantized": not args.no_quantize,
         "input_dim": 204,
+        "builtin_prototypes": builtin_protos,
         "metrics": ckpt.get("metrics", {}),
         "onnx_size_mb": round(onnx_path.stat().st_size / (1024 * 1024), 2),
         "cpu_bench_ms": round(avg_ms, 2),

@@ -14,7 +14,7 @@
     "TICKET", "TRAIN", "PLATFORM", "SEAT", "TIME", "STATION", "GENERAL", "SLEEPER", "AC", "RETURN", "COACH", "DELAY",
     "DOCTOR", "MEDICINE", "FEVER", "PAIN", "HEAD", "STOMACH", "COUGH", "PRESCRIPTION", "TABLET", "MORNING", "NIGHT",
     "BEFORE", "AFTER", "FOOD", "WATER", "ALLERGY", "EMERGENCY", "APPOINTMENT", "TEST",
-    "NAME", "NUMBER", "COUNTER", "TODAY", "TOMORROW", "DONE",
+    "NAME", "NUMBER", "COUNTER", "TODAY", "TOMORROW", "DONE", "INDIAN",
     "ZERO", "ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT", "NINE", "HUNDRED", "THOUSAND"
   ],
   "grammar_templates": [
@@ -66,6 +66,8 @@
     {"glosses": ["UNDERSTAND", "NO"], "modality": "NEGATION", "sentence": "I do not understand."},
     {"glosses": ["PLEASE", "SLOWLY", "REPEAT"], "modality": "STATEMENT", "sentence": "Please repeat that slowly."},
     {"glosses": ["YOUR", "NAME", "WHAT"], "modality": "WH_Q", "sentence": "What is your name?"},
+    {"glosses": ["I", "INDIAN"], "modality": "STATEMENT", "sentence": "I am Indian."},
+    {"glosses": ["INDIAN", "AADHAAR", "HAVE"], "modality": "STATEMENT", "sentence": "I have an Indian Aadhaar card."},
     {"glosses": ["THANK_YOU", "HELP"], "modality": "STATEMENT", "sentence": "Thank you for your help."}
   ],
   "quick_counter_phrases": [
