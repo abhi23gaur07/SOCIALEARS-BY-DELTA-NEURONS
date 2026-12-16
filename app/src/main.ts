@@ -37,7 +37,7 @@ function renderShell() {
     <header class="telemetry-bar">
       <div class="brand">
         <span>SocialEars <small style="font-weight:500;color:var(--muted);">by Delta Neurons</small></span>
-        <span id="netBadge" class="badge offline">OFFLINE READY</span>
+        <span id="netBadge" class="badge offline">FULLY OFFLINE APP</span>
       </div>
       <div class="metrics-strip">
         <span>FPS: <strong id="telFps">0</strong></span>
@@ -158,13 +158,8 @@ function renderShell() {
 
 function updateNetworkBadge() {
   const el = document.getElementById("netBadge")!;
-  if (navigator.onLine) {
-    el.className = "badge online";
-    el.textContent = "ONLINE (Offline-Capable)";
-  } else {
-    el.className = "badge offline";
-    el.textContent = "OFFLINE MODE (100% Local)";
-  }
+  el.className = "badge offline";
+  el.textContent = navigator.onLine ? "FULLY OFFLINE APP" : "FULLY OFFLINE APP (Airplane Mode)";
 }
 
 function renderQuickPhrases() {
