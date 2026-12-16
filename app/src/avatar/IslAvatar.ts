@@ -27,7 +27,7 @@ export class IslAvatar {
   private camera: THREE.PerspectiveCamera;
   private renderer: THREE.WebGLRenderer;
 
-  // Fallback primitive rig while .glb loads (or if offline file missing)
+  // Fallback primitive rig while .glb loads (or for unsupported browsers)
   private fallbackRoot = new THREE.Group();
   private headGroup = new THREE.Group();
   private lBrow!: THREE.Mesh;
@@ -39,8 +39,11 @@ export class IslAvatar {
   private lHand!: THREE.Group;
   private rHand!: THREE.Group;
 
-  // Pre-rigged realistic female GLB avatar state
+  // Animated GLB + AnimationMixer state (Method 1: pre-baked AnimationClips + crossFadeTo)
   private glbRoot: THREE.Object3D | null = null;
+  private mixer: THREE.AnimationMixer | null = null;
+  private clips: Record<string, THREE.AnimationClip> = {};
+  private currentAction: THREE.AnimationAction | null = null;
   private bones: Record<string, THREE.Object3D> = {};
   private restQuats = new Map<string, THREE.Quaternion>();
   private smoothQuats = new Map<string, THREE.Quaternion>();
@@ -57,7 +60,7 @@ export class IslAvatar {
   private clipStartMs = 0;
   private clipDurationMs = 700;
 
-  // Current interpolated target vectors in world space (GLB scale: hips ~1.04m, head ~1.56m)
+  // Target vectors for fallback analytical IK (custom user signs not yet baked into GLB)
   private curR = new THREE.Vector3(-0.22, 1.05, 0.14);
   private curL = new THREE.Vector3(0.22, 1.05, 0.14);
   private prevR = new THREE.Vector3(-0.22, 1.05, 0.14);
@@ -68,8 +71,9 @@ export class IslAvatar {
   private onGlossChange?: (gloss: string | null) => void;
   private animFrameId = 0;
   private lastRenderMs = 0;
+  private lastMixerTickMs = 0;
 
-  // Reusable math scratch objects (zero GC churn per frame)
+  // Reusable scratch math objects
   private readonly tmpV1 = new THREE.Vector3();
   private readonly tmpV2 = new THREE.Vector3();
   private readonly tmpV3 = new THREE.Vector3();
@@ -97,7 +101,7 @@ export class IslAvatar {
     container.innerHTML = "";
     container.appendChild(this.renderer.domElement);
 
-    // 3-point studio lighting for crisp handshape contrast & facial NMM visibility
+    // 3-point studio lighting for crisp handshape visibility & facial NMM depth
     const hemi = new THREE.HemisphereLight(0xe0f2fe, 0x1e293b, 1.15);
     const key = new THREE.DirectionalLight(0xfff5eb, 1.75);
     key.position.set(1.1, 2.2, 2.4);
@@ -106,8 +110,9 @@ export class IslAvatar {
     this.scene.add(hemi, key, rim);
 
     this.buildFallbackHumanoid();
-    void this.loadGirlGlb("./models/isl_girl_avatar.glb");
+    void this.loadAnimatedGirlGlb("./models/isl_girl_animated.glb");
     this.resizeObserver();
+    this.lastMixerTickMs = performance.now();
     this.loop(performance.now());
   }
 
@@ -118,7 +123,7 @@ export class IslAvatar {
     }
   }
 
-  private async loadGirlGlb(url: string): Promise<void> {
+  private async loadAnimatedGirlGlb(url: string): Promise<void> {
     const loader = new GLTFLoader();
     try {
       const gltf = await loader.loadAsync(url);
@@ -147,7 +152,6 @@ export class IslAvatar {
           for (const mat of mats) {
             if (!mat) continue;
             const std = mat as THREE.MeshStandardMaterial;
-            // Solid dark teal interpreter top for high contrast against signing fingers
             if (std.name === "Wolf3D_Outfit_Top") {
               std.color.set("#1f6e78");
               std.roughness = 0.78;
@@ -167,23 +171,29 @@ export class IslAvatar {
       const lHand = this.bones["LeftHand"];
 
       if (rArm && rFore && rHand && lArm && lFore && lHand) {
-        const pRA = rArm.getWorldPosition(new THREE.Vector3());
-        const pRF = rFore.getWorldPosition(new THREE.Vector3());
-        const pRH = rHand.getWorldPosition(new THREE.Vector3());
-        const pLA = lArm.getWorldPosition(new THREE.Vector3());
-        const pLF = lFore.getWorldPosition(new THREE.Vector3());
-        const pLH = lHand.getWorldPosition(new THREE.Vector3());
-        this.rLen1 = pRA.distanceTo(pRF) || 0.27;
-        this.rLen2 = pRF.distanceTo(pRH) || 0.26;
-        this.lLen1 = pLA.distanceTo(pLF) || 0.27;
-        this.lLen2 = pLF.distanceTo(pLH) || 0.26;
+        this.rLen1 = rArm.getWorldPosition(new THREE.Vector3()).distanceTo(rFore.getWorldPosition(new THREE.Vector3())) || 0.27;
+        this.rLen2 = rFore.getWorldPosition(new THREE.Vector3()).distanceTo(rHand.getWorldPosition(new THREE.Vector3())) || 0.26;
+        this.lLen1 = lArm.getWorldPosition(new THREE.Vector3()).distanceTo(lFore.getWorldPosition(new THREE.Vector3())) || 0.27;
+        this.lLen2 = lFore.getWorldPosition(new THREE.Vector3()).distanceTo(lHand.getWorldPosition(new THREE.Vector3())) || 0.26;
+      }
 
-        this.glbRoot = model;
-        this.scene.remove(this.fallbackRoot);
-        const hud = document.getElementById("avatarHud");
-        if (hud) hud.textContent = "AI Female ISL Avatar ready — 52 ARKit NMM + Finger SLERP";
-      } else {
-        this.scene.remove(model);
+      // Initialize Three.js AnimationMixer + baked AnimationClips lookup
+      this.mixer = new THREE.AnimationMixer(model);
+      this.clips = Object.fromEntries((gltf.animations ?? []).map((c) => [c.name.toUpperCase(), c]));
+      this.glbRoot = model;
+      this.scene.remove(this.fallbackRoot);
+
+      // Start smooth looping IDLE clip immediately
+      if (this.clips["IDLE"]) {
+        const idleAction = this.mixer.clipAction(this.clips["IDLE"]);
+        idleAction.reset().setLoop(THREE.LoopRepeat, Infinity).play();
+        this.currentAction = idleAction;
+      }
+
+      const hud = document.getElementById("avatarHud");
+      const clipCount = Object.keys(this.clips).length;
+      if (hud) {
+        hud.textContent = `Female 3D ISL Avatar ready — ${clipCount} AnimationClips + crossFadeTo`;
       }
     } catch {
       // Keep fallback procedural humanoid if GLB cannot be loaded
@@ -192,7 +202,6 @@ export class IslAvatar {
 
   private buildFallbackHumanoid(): void {
     const root = this.fallbackRoot;
-    // Offset fallback to match GLB world center (y ~1.37)
     root.position.set(0, 1.15, 0);
     const skin = new THREE.MeshStandardMaterial({ color: 0xe6b89c, roughness: 0.55 });
     const shirt = new THREE.MeshStandardMaterial({ color: 0x0f766e, roughness: 0.65 });
@@ -318,16 +327,45 @@ export class IslAvatar {
       this.activeGloss = null;
       this.activeModality = "STATEMENT";
       this.onGlossChange?.(null);
+
+      // Crossfade smoothly back to looping IDLE pose
+      if (this.mixer && this.clips["IDLE"]) {
+        const idleAction = this.mixer.clipAction(this.clips["IDLE"]);
+        idleAction.reset().setLoop(THREE.LoopRepeat, Infinity);
+        if (this.currentAction && this.currentAction !== idleAction) {
+          this.currentAction.crossFadeTo(idleAction, 0.28, true);
+        }
+        idleAction.play();
+        this.currentAction = idleAction;
+      }
       return;
     }
+
     const next = this.queue.shift()!;
+    const key = next.gloss.toUpperCase();
     this.activeGloss = next.gloss;
     this.activeModality = next.modality;
     this.prevR.copy(this.curR);
     this.prevL.copy(this.curL);
     this.clipStartMs = nowMs;
-    const track = this.motionBank[next.gloss];
-    this.clipDurationMs = track?.durationMs ?? 650;
+
+    const clip = this.clips[key];
+    if (this.mixer && clip) {
+      const nextAction = this.mixer.clipAction(clip);
+      nextAction.reset().setLoop(THREE.LoopOnce, 1);
+      nextAction.clampWhenFinished = true;
+      if (this.currentAction && this.currentAction !== nextAction) {
+        this.currentAction.crossFadeTo(nextAction, 0.22, true);
+      }
+      nextAction.play();
+      this.currentAction = nextAction;
+      // Blend smoothly into next gloss 0.22s before clip ends
+      this.clipDurationMs = Math.max(240, (clip.duration - 0.22) * 1000);
+    } else {
+      const track = this.motionBank[next.gloss];
+      this.clipDurationMs = track?.durationMs ?? 650;
+    }
+
     this.onGlossChange?.(this.activeGloss);
   }
 
@@ -337,15 +375,13 @@ export class IslAvatar {
     targetWrist: THREE.Vector3,
     L1: number,
     L2: number,
-    wavePhase: number,
-    gloss: string | null
+    wavePhase: number
   ): void {
     const arm = this.bones[`${prefix}Arm`];
     const fore = this.bones[`${prefix}ForeArm`];
     const hand = this.bones[`${prefix}Hand`];
     if (!arm || !fore || !hand || !arm.parent) return;
 
-    // Reset to bind rest pose before measuring current local-bone world directions
     arm.quaternion.copy(this.restQuats.get(`${prefix}Arm`)!);
     fore.quaternion.copy(this.restQuats.get(`${prefix}ForeArm`)!);
     hand.quaternion.copy(this.restQuats.get(`${prefix}Hand`)!);
@@ -353,106 +389,48 @@ export class IslAvatar {
 
     const S = arm.getWorldPosition(this.tmpV1);
     const pF = fore.getWorldPosition(this.tmpV2);
-    const pH = hand.getWorldPosition(this.tmpV3);
-
     const toT = targetWrist.clone().sub(S);
     const maxReach = Math.max(0.18, L1 + L2 - 0.02);
     const d = THREE.MathUtils.clamp(toT.length(), 0.14, maxReach);
     const u = toT.normalize();
     const clampedTarget = S.clone().addScaledVector(u, d);
 
-    // Pole vector keeps elbows naturally outward and down
     const pole = new THREE.Vector3(side * 0.65, -0.78, -0.18).normalize();
     pole.addScaledVector(u, -pole.dot(u));
-    if (pole.lengthSq() < 1e-4) {
-      pole.set(side, -1, 0);
-    }
+    if (pole.lengthSq() < 1e-4) pole.set(side, -1, 0);
     pole.normalize();
 
     const a = (L1 * L1 - L2 * L2 + d * d) / (2 * d);
     const h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
     const E = S.clone().addScaledVector(u, a).addScaledVector(pole, h);
 
-    // Aim UpperArm -> Elbow E
     const curArmDir = pF.clone().sub(S).normalize();
     const desArmDir = E.clone().sub(S).normalize();
     const armWorldQ = arm.getWorldQuaternion(this.tmpQ1);
-    const delta1 = this.tmpQ2.setFromUnitVectors(curArmDir, desArmDir);
-    const targetArmWorldQ = delta1.multiply(armWorldQ);
-    const parentInvQ = arm.parent.getWorldQuaternion(this.tmpQ3).invert();
-    const solvedArmQ = parentInvQ.multiply(targetArmWorldQ);
+    const targetArmWorldQ = this.tmpQ2.setFromUnitVectors(curArmDir, desArmDir).multiply(armWorldQ);
+    const solvedArmQ = arm.parent.getWorldQuaternion(this.tmpQ3).invert().multiply(targetArmWorldQ);
 
     const smoothArm = this.smoothQuats.get(`${prefix}Arm`)!;
     smoothArm.slerp(solvedArmQ, 0.38);
     arm.quaternion.copy(smoothArm);
     arm.updateMatrixWorld(true);
 
-    // Aim ForeArm -> clampedTarget wrist
     const S2 = fore.getWorldPosition(this.tmpV1);
     const pH2 = hand.getWorldPosition(this.tmpV2);
     const curForeDir = pH2.clone().sub(S2).normalize();
     const desForeDir = clampedTarget.clone().sub(S2).normalize();
     const foreWorldQ = fore.getWorldQuaternion(this.tmpQ1);
-    const delta2 = this.tmpQ2.setFromUnitVectors(curForeDir, desForeDir);
-    const targetForeWorldQ = delta2.multiply(foreWorldQ);
-    const armWorldInv = arm.getWorldQuaternion(this.tmpQ3).invert();
-    const solvedForeQ = armWorldInv.multiply(targetForeWorldQ);
+    const targetForeWorldQ = this.tmpQ2.setFromUnitVectors(curForeDir, desForeDir).multiply(foreWorldQ);
+    const solvedForeQ = arm.getWorldQuaternion(this.tmpQ3).invert().multiply(targetForeWorldQ);
 
     const smoothFore = this.smoothQuats.get(`${prefix}ForeArm`)!;
     smoothFore.slerp(solvedForeQ, 0.38);
     fore.quaternion.copy(smoothFore);
-    fore.updateMatrixWorld(true);
 
-    // Gentle wrist articulation + wave
-    const wristEuler = new THREE.Euler(gloss ? 0.14 : -0.05, 0, wavePhase);
-    const solvedHandQ = this.restQuats.get(`${prefix}Hand`)!.clone().multiply(new THREE.Quaternion().setFromEuler(wristEuler));
+    const solvedHandQ = this.restQuats.get(`${prefix}Hand`)!.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.14, 0, wavePhase)));
     const smoothHand = this.smoothQuats.get(`${prefix}Hand`)!;
     smoothHand.slerp(solvedHandQ, 0.35);
     hand.quaternion.copy(smoothHand);
-
-    // Finger handshape articulation (fist for COUGH/PAIN, thumb-up/cheek for FEVER, tilak for INDIAN, relaxed open otherwise)
-    const isRightActive = prefix === "Right" && gloss !== null;
-    let fingerCurl = gloss ? 0.14 : 0.28;
-    let indexCurl = fingerCurl;
-    let thumbCurl = 0.12;
-    if (isRightActive && gloss === "COUGH") {
-      fingerCurl = 1.05;
-      indexCurl = 0.35;
-      thumbCurl = 0.55;
-    } else if (isRightActive && (gloss === "PAIN" || gloss === "NO" || gloss === "STOP")) {
-      fingerCurl = 0.95;
-      indexCurl = 0.95;
-      thumbCurl = 0.5;
-    } else if (isRightActive && gloss === "FEVER") {
-      fingerCurl = 0.92;
-      indexCurl = 0.92;
-      thumbCurl = 0.08;
-    } else if (isRightActive && (gloss === "INDIAN" || gloss === "INDIA")) {
-      fingerCurl = 0.85;
-      indexCurl = 0.18;
-      thumbCurl = 0.25;
-    }
-
-    const groups: Array<[string, number]> = [
-      ["Index", indexCurl],
-      ["Middle", fingerCurl],
-      ["Ring", fingerCurl],
-      ["Pinky", fingerCurl],
-      ["Thumb", thumbCurl]
-    ];
-    for (const [fName, curl] of groups) {
-      for (const seg of ["1", "2", "3"]) {
-        const bName = `${prefix}Hand${fName}${seg}`;
-        const bone = this.bones[bName];
-        const rest = this.restQuats.get(bName);
-        const smooth = this.smoothQuats.get(bName);
-        if (!bone || !rest || !smooth) continue;
-        const axisRot = fName === "Thumb" ? new THREE.Euler(curl * 0.5, 0, side * curl * 0.35) : new THREE.Euler(curl * 0.85, 0, 0);
-        const targetQ = rest.clone().multiply(new THREE.Quaternion().setFromEuler(axisRot));
-        smooth.slerp(targetQ, 0.32);
-        bone.quaternion.copy(smooth);
-      }
-    }
   }
 
   private setBlendshape(name: string, target: number, alpha = 0.22): void {
@@ -483,15 +461,13 @@ export class IslAvatar {
 
     const elbowPos = shoulderWorld.clone().add(upperDir.clone().multiplyScalar(0.26));
     const foreDirWorld = targetWrist.clone().sub(elbowPos).normalize();
-    const invUpper = upper.quaternion.clone().invert();
-    const foreDirLocal = foreDirWorld.applyQuaternion(invUpper).normalize();
+    const foreDirLocal = foreDirWorld.applyQuaternion(upper.quaternion.clone().invert()).normalize();
     fore.quaternion.setFromUnitVectors(down, foreDirLocal);
 
     hand.rotation.set(0.22, 0, wavePhase);
   }
 
   private mapProceduralTarget(p: [number, number, number]): THREE.Vector3 {
-    // Flip X so anatomical RightArm (-X) matches procedural +x right-hand authoring
     return new THREE.Vector3(
       THREE.MathUtils.clamp(-p[0] * 0.88, -0.36, 0.36),
       THREE.MathUtils.clamp(p[1] * 0.62 + 1.24, 1.03, 1.62),
@@ -501,10 +477,13 @@ export class IslAvatar {
 
   private loop = (nowMs: number): void => {
     this.animFrameId = requestAnimationFrame(this.loop);
-    // Cap avatar render rate (~30fps active, ~15fps idle) to keep mid-range mobile GPUs cool
-    const minInterval = this.activeGloss ? 32 : 66;
+    // 60 FPS during active crossFadeTo() signing; throttle idle (~20fps) to stay cool on mid-range phones
+    const minInterval = this.activeGloss ? 15 : 48;
     if (nowMs - this.lastRenderMs < minInterval) return;
     this.lastRenderMs = nowMs;
+
+    const dtSec = Math.min(0.1, Math.max(0.001, (nowMs - this.lastMixerTickMs) / 1000));
+    this.lastMixerTickMs = nowMs;
 
     let targetR = this.restR.clone();
     let targetL = this.restL.clone();
@@ -515,47 +494,39 @@ export class IslAvatar {
       if (elapsed >= this.clipDurationMs) {
         this.advanceQueue(nowMs);
       } else {
-        const track = this.motionBank[this.activeGloss];
-        const tNorm = elapsed / this.clipDurationMs;
-        // 150ms smooth SLERP crossfade blend factor
-        const blend = Math.min(1, elapsed / 150);
-
-        if (track?.type === "mocap" && track.frames && track.frames.length > 0) {
-          const fi = Math.min(track.frames.length - 1, Math.floor(tNorm * track.frames.length));
-          const fr = track.frames[fi];
-          // Map MediaPipe unmirrored human coordinates directly onto GLB facing +Z (RightArm = -X, LeftArm = +X)
-          targetR.set(
-            THREE.MathUtils.clamp(fr.rWrist[0] * 0.30, -0.35, 0.18),
-            THREE.MathUtils.clamp(fr.rWrist[1] * 0.18 + 1.42, 1.03, 1.62),
-            THREE.MathUtils.clamp(Math.abs(fr.rWrist[2]) * 0.08 + 0.16, 0.15, 0.34)
-          );
-          targetL.set(
-            THREE.MathUtils.clamp(fr.lWrist[0] * 0.30, -0.18, 0.35),
-            THREE.MathUtils.clamp(fr.lWrist[1] * 0.18 + 1.42, 1.03, 1.62),
-            THREE.MathUtils.clamp(Math.abs(fr.lWrist[2]) * 0.08 + 0.16, 0.15, 0.34)
-          );
-        } else if (track?.rTarget && track?.lTarget) {
-          targetR.copy(this.mapProceduralTarget(track.rTarget));
-          targetL.copy(this.mapProceduralTarget(track.lTarget));
-        } else {
-          const code = this.activeGloss.charCodeAt(this.activeGloss.length - 1) || 65;
-          targetR.set(-0.14 - (code % 5) * 0.03, 1.38 + (code % 4) * 0.03, 0.28);
-          targetL.copy(this.restL);
+        const key = this.activeGloss.toUpperCase();
+        if (!this.mixer || !this.clips[key]) {
+          // Fallback IK calculation only when a custom user gloss isn't baked into GLB clips
+          const track = this.motionBank[this.activeGloss];
+          const tNorm = elapsed / this.clipDurationMs;
+          const blend = Math.min(1, elapsed / 150);
+          if (track?.type === "mocap" && track.frames && track.frames.length > 0) {
+            const fi = Math.min(track.frames.length - 1, Math.floor(tNorm * track.frames.length));
+            const fr = track.frames[fi];
+            targetR.set(
+              THREE.MathUtils.clamp(fr.rWrist[0] * 0.30, -0.35, 0.18),
+              THREE.MathUtils.clamp(fr.rWrist[1] * 0.18 + 1.42, 1.03, 1.62),
+              THREE.MathUtils.clamp(Math.abs(fr.rWrist[2]) * 0.08 + 0.16, 0.15, 0.34)
+            );
+            targetL.set(
+              THREE.MathUtils.clamp(fr.lWrist[0] * 0.30, -0.18, 0.35),
+              THREE.MathUtils.clamp(fr.lWrist[1] * 0.18 + 1.42, 1.03, 1.62),
+              THREE.MathUtils.clamp(Math.abs(fr.lWrist[2]) * 0.08 + 0.16, 0.15, 0.34)
+            );
+          } else if (track?.rTarget && track?.lTarget) {
+            targetR.copy(this.mapProceduralTarget(track.rTarget));
+            targetL.copy(this.mapProceduralTarget(track.lTarget));
+          } else {
+            const code = this.activeGloss.charCodeAt(this.activeGloss.length - 1) || 65;
+            targetR.set(-0.14 - (code % 5) * 0.03, 1.38 + (code % 4) * 0.03, 0.28);
+            targetL.copy(this.restL);
+          }
+          if (track?.wave) wavePhase = Math.sin(tNorm * Math.PI * 4) * 0.42;
+          targetR = this.prevR.clone().lerp(targetR, blend);
+          targetL = this.prevL.clone().lerp(targetL, blend);
         }
-
-        if (track?.wave) {
-          wavePhase = Math.sin(tNorm * Math.PI * 4) * 0.42;
-        }
-        if (track?.circle) {
-          targetR.x += Math.cos(tNorm * Math.PI * 2) * 0.04;
-          targetR.y += Math.sin(tNorm * Math.PI * 2) * 0.04;
-        }
-
-        targetR = this.prevR.clone().lerp(targetR, blend);
-        targetL = this.prevL.clone().lerp(targetL, blend);
       }
     } else {
-      // Gentle idle breathing
       targetR.y += Math.sin(nowMs * 0.002) * 0.01;
       targetL.y += Math.sin(nowMs * 0.002) * 0.01;
     }
@@ -563,20 +534,21 @@ export class IslAvatar {
     this.curR.lerp(targetR, 0.30);
     this.curL.lerp(targetL, 0.30);
 
-    if (this.glbRoot) {
-      this.solveGlbArmIK("Right", -1, this.curR, this.rLen1, this.rLen2, wavePhase, this.activeGloss);
-      this.solveGlbArmIK("Left", 1, this.curL, this.lLen1, this.lLen2, 0, this.activeGloss);
+    if (this.glbRoot && this.mixer) {
+      const activeKey = this.activeGloss ? this.activeGloss.toUpperCase() : "IDLE";
+      if (this.clips[activeKey] || !this.activeGloss) {
+        this.mixer.update(dtSec);
+      } else {
+        this.solveGlbArmIK("Right", -1, this.curR, this.rLen1, this.rLen2, wavePhase);
+        this.solveGlbArmIK("Left", 1, this.curL, this.lLen1, this.lLen2, 0);
+      }
 
-      // Head + ARKit 52 Blendshape Facial Grammar (NMMs)
-      const head = this.bones["Head"];
-      const headRest = this.restQuats.get("Head");
-      const headSmooth = this.smoothQuats.get("Head");
+      // Layer ARKit 52 blendshape Facial Grammar (NMMs) & natural blinks smoothly on top of AnimationMixer
       const blinkCycle = (nowMs % 3800) / 3800;
       const blinkVal = blinkCycle > 0.96 ? 1.0 : 0.0;
       this.setBlendshape("eyeBlinkLeft", blinkVal, 0.55);
       this.setBlendshape("eyeBlinkRight", blinkVal, 0.55);
 
-      let headEuler = new THREE.Euler(0, 0, 0);
       if (this.activeGloss && this.activeModality === "YES_NO_Q") {
         this.setBlendshape("browInnerUp", 0.85);
         this.setBlendshape("browOuterUpLeft", 0.78);
@@ -586,7 +558,6 @@ export class IslAvatar {
         this.setBlendshape("eyeWideLeft", 0.35);
         this.setBlendshape("eyeWideRight", 0.35);
         this.setBlendshape("mouthSmile", 0.12);
-        headEuler = new THREE.Euler(0.08, 0, 0);
       } else if (this.activeGloss && this.activeModality === "WH_Q") {
         this.setBlendshape("browInnerUp", 0);
         this.setBlendshape("browOuterUpLeft", 0);
@@ -596,7 +567,6 @@ export class IslAvatar {
         this.setBlendshape("eyeSquintLeft", 0.42);
         this.setBlendshape("eyeSquintRight", 0.42);
         this.setBlendshape("mouthSmile", 0.0);
-        headEuler = new THREE.Euler(0.05, 0, 0.08);
       } else if (this.activeGloss && this.activeModality === "NEGATION") {
         this.setBlendshape("browDownLeft", 0.45);
         this.setBlendshape("browDownRight", 0.45);
@@ -604,7 +574,8 @@ export class IslAvatar {
         this.setBlendshape("mouthFrownLeft", 0.42);
         this.setBlendshape("mouthFrownRight", 0.42);
         this.setBlendshape("mouthSmile", 0.0);
-        headEuler = new THREE.Euler(0, Math.sin(nowMs * 0.015) * 0.22, 0);
+        const head = this.bones["Head"];
+        if (head) head.rotation.y += Math.sin(nowMs * 0.015) * 0.16;
       } else {
         this.setBlendshape("browInnerUp", 0.06);
         this.setBlendshape("browOuterUpLeft", 0.04);
@@ -619,41 +590,9 @@ export class IslAvatar {
         this.setBlendshape("mouthFrownRight", 0);
         this.setBlendshape("mouthSmile", 0.22);
       }
-
-      if (head && headRest && headSmooth) {
-        const targetHeadQ = headRest.clone().multiply(new THREE.Quaternion().setFromEuler(headEuler));
-        headSmooth.slerp(targetHeadQ, 0.25);
-        head.quaternion.copy(headSmooth);
-      }
     } else {
       this.aimFallbackArm(this.rUpperArm, this.rForeArm, this.rHand, new THREE.Vector3(-0.19, 1.43, 0), this.curR, -1, wavePhase);
       this.aimFallbackArm(this.lUpperArm, this.lForeArm, this.lHand, new THREE.Vector3(0.19, 1.43, 0), this.curL, 1, 0);
-
-      if (this.activeGloss && this.activeModality === "YES_NO_Q") {
-        this.lBrow.position.y = THREE.MathUtils.lerp(this.lBrow.position.y, 0.066, 0.2);
-        this.rBrow.position.y = THREE.MathUtils.lerp(this.rBrow.position.y, 0.066, 0.2);
-        this.lBrow.rotation.z = 0.08;
-        this.rBrow.rotation.z = -0.08;
-        this.headGroup.rotation.set(0.08, 0, 0);
-      } else if (this.activeGloss && this.activeModality === "WH_Q") {
-        this.lBrow.position.y = THREE.MathUtils.lerp(this.lBrow.position.y, 0.038, 0.2);
-        this.rBrow.position.y = THREE.MathUtils.lerp(this.rBrow.position.y, 0.038, 0.2);
-        this.lBrow.rotation.z = -0.22;
-        this.rBrow.rotation.z = 0.22;
-        this.headGroup.rotation.set(0.05, 0, 0.08);
-      } else if (this.activeGloss && this.activeModality === "NEGATION") {
-        this.lBrow.position.y = THREE.MathUtils.lerp(this.lBrow.position.y, 0.044, 0.2);
-        this.rBrow.position.y = THREE.MathUtils.lerp(this.rBrow.position.y, 0.044, 0.2);
-        this.lBrow.rotation.z = 0;
-        this.rBrow.rotation.z = 0;
-        this.headGroup.rotation.set(0, Math.sin(nowMs * 0.015) * 0.25, 0);
-      } else {
-        this.lBrow.position.y = THREE.MathUtils.lerp(this.lBrow.position.y, 0.048, 0.15);
-        this.rBrow.position.y = THREE.MathUtils.lerp(this.rBrow.position.y, 0.048, 0.15);
-        this.lBrow.rotation.z = 0;
-        this.rBrow.rotation.z = 0;
-        this.headGroup.rotation.set(0, 0, 0);
-      }
     }
 
     this.renderer.render(this.scene, this.camera);
