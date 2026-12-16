@@ -282,37 +282,60 @@ def build_clip_samples_from_npy(rig: GlbRig, arr: np.ndarray, gloss: str) -> tup
 
     for k, fi in enumerate(indices):
         row = smoothed[fi]
+        u = k / max(1, steps - 1)
         pose = row[0:27].reshape(9, 3)
         # pose[5] = L_wr, pose[6] = R_wr (unmirrored MediaPipe: R_wr.x < 0, y negative up -> negate y/z)
         l_wr = np.array([pose[5, 0], -pose[5, 1], -pose[5, 2]], dtype=np.float64)
         r_wr = np.array([pose[6, 0], -pose[6, 1], -pose[6, 2]], dtype=np.float64)
 
-        target_r = np.array(
-            [
-                float(np.clip(r_wr[0] * 0.30, -0.35, 0.18)),
-                float(np.clip(r_wr[1] * 0.18 + 1.42, 1.03, 1.62)),
-                float(np.clip(abs(r_wr[2]) * 0.08 + 0.16, 0.15, 0.34)),
-            ],
-            dtype=np.float64,
-        )
-        target_l = np.array(
-            [
-                float(np.clip(l_wr[0] * 0.30, -0.18, 0.35)),
-                float(np.clip(l_wr[1] * 0.18 + 1.42, 1.03, 1.62)),
-                float(np.clip(abs(l_wr[2]) * 0.08 + 0.16, 0.15, 0.34)),
-            ],
-            dtype=np.float64,
-        )
+        if gloss in ("INDIAN", "INDIA"):
+            # Center-forehead tilak touch (matches reference video 4.2s-5.45s)
+            ramp = math.sin(min(1.0, u / 0.28) * math.pi * 0.5) if u < 0.28 else 1.0
+            tap_y = -0.035 * math.sin(max(0.0, u - 0.28) * math.pi * 2.5)
+            target_r = REST_R + (np.array([-0.025, 1.615 + tap_y, 0.145], dtype=np.float64) - REST_R) * ramp
+            target_l = REST_L.copy()
+            r_euler = (0.28, -0.35, 0.10)
+            l_euler = (-0.04, 0.0, 0.0)
+            r_curls = {"Thumb": 0.14, "Index": 0.85, "Middle": 0.90, "Ring": 0.92, "Pinky": 0.95}
+            l_curls = {"Thumb": 0.18, "Index": 0.25, "Middle": 0.28, "Ring": 0.30, "Pinky": 0.32}
+        elif gloss == "STOMACH":
+            # Flat open left palm over center abdomen with gentle circular rub (matches reference video 2.65s-4.05s)
+            ramp = math.sin(min(1.0, u / 0.28) * math.pi * 0.5) if u < 0.28 else 1.0
+            rub_x = 0.03 * math.cos(u * math.pi * 2.0)
+            rub_y = 0.022 * math.sin(u * math.pi * 2.0)
+            target_l = REST_L + (np.array([0.02 + rub_x, 1.18 + rub_y, 0.21], dtype=np.float64) - REST_L) * ramp
+            target_r = REST_R.copy()
+            r_euler = (-0.04, 0.0, 0.0)
+            l_euler = (0.10, -0.35, -0.15)
+            r_curls = {"Thumb": 0.18, "Index": 0.25, "Middle": 0.28, "Ring": 0.30, "Pinky": 0.32}
+            l_curls = {"Thumb": 0.12, "Index": 0.10, "Middle": 0.10, "Ring": 0.12, "Pinky": 0.14}
+        else:
+            target_r = np.array(
+                [
+                    float(np.clip(r_wr[0] * 0.30, -0.35, 0.18)),
+                    float(np.clip(r_wr[1] * 0.18 + 1.42, 1.03, 1.62)),
+                    float(np.clip(abs(r_wr[2]) * 0.08 + 0.16, 0.15, 0.34)),
+                ],
+                dtype=np.float64,
+            )
+            target_l = np.array(
+                [
+                    float(np.clip(l_wr[0] * 0.30, -0.18, 0.35)),
+                    float(np.clip(l_wr[1] * 0.18 + 1.42, 1.03, 1.62)),
+                    float(np.clip(abs(l_wr[2]) * 0.08 + 0.16, 0.15, 0.34)),
+                ],
+                dtype=np.float64,
+            )
+            wave_z = math.sin(u * math.pi * 4.0) * 0.38 if gloss == "HELLO" else 0.0
+            r_euler = (0.14, 0.0, wave_z)
+            l_euler = (0.14, 0.0, 0.0)
+            l_curls = curls_from_mediapipe_hand(row[27:90])
+            r_curls = curls_from_mediapipe_hand(row[90:153])
 
-        # Wrist roll wave for HELLO
-        wave_z = math.sin((k / max(1, steps - 1)) * math.pi * 4.0) * 0.38 if gloss == "HELLO" else 0.0
-        for bname, q in rig.solve_arm_ik("Right", -1, target_r, (0.14, 0.0, wave_z)).items():
+        for bname, q in rig.solve_arm_ik("Right", -1, target_r, r_euler).items():
             push(bname, q)
-        for bname, q in rig.solve_arm_ik("Left", 1, target_l, (0.14, 0.0, 0.0)).items():
+        for bname, q in rig.solve_arm_ik("Left", 1, target_l, l_euler).items():
             push(bname, q)
-
-        l_curls = curls_from_mediapipe_hand(row[27:90])
-        r_curls = curls_from_mediapipe_hand(row[90:153])
         for bname, q in rig.finger_quats("Right", -1, r_curls).items():
             push(bname, q)
         for bname, q in rig.finger_quats("Left", 1, l_curls).items():
