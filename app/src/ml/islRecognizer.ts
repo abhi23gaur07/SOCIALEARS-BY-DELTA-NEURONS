@@ -6,6 +6,9 @@ export interface CustomSignPrototype {
   modality: string;
   centroid: number[]; // 204-dim mean vector
   centroid_mirrored?: number[];
+  phases?: number[][]; // 3-phase trajectory [start, mid, end]
+  phases_mirrored?: number[][];
+  requires_motion?: boolean;
 }
 
 export interface IslBundle {
@@ -56,6 +59,26 @@ function cosineSimilaritySlice(a: Float32Array | number[], b: number[], limit = 
     nb += b[i] * b[i];
   }
   return dot / (Math.sqrt(na) * Math.sqrt(nb) + 1e-8);
+}
+
+function computePhaseSimilarity(frames: Float32Array[], phases: number[][]): number {
+  if (!phases.length || frames.length < 3) return -1;
+  const third = Math.max(1, Math.floor(frames.length / 3));
+  let total = 0;
+  for (let p = 0; p < Math.min(3, phases.length); p++) {
+    const start = p * third;
+    const end = p === 2 ? frames.length : Math.min(frames.length, (p + 1) * third);
+    const meanPhase = new Float32Array(204);
+    const count = Math.max(1, end - start);
+    for (let f = start; f < end; f++) {
+      for (let d = 0; d < 204; d++) meanPhase[d] += frames[f][d] / count;
+    }
+    // Weight handshape + spatial contact (dims 27..163) heavily alongside upper-body pose (0..27)
+    const handSim = cosineSimilaritySlice(meanPhase.subarray(27, 163), phases[p].slice(27, 163), 136);
+    const poseSim = cosineSimilaritySlice(meanPhase, phases[p], 27);
+    total += 0.72 * handSim + 0.28 * poseSim;
+  }
+  return total / Math.min(3, phases.length);
 }
 
 export class IslRecognizer {
@@ -184,22 +207,38 @@ export class IslRecognizer {
     const builtinList = (this.bundle.builtin_prototypes ?? []).map((p) => ({ ...p, _kind: "real-prototype" as const }));
     const allProtos = [...customList, ...builtinList];
     if (allProtos.length > 0) {
+      // Compute mean feature vector & finger-movement energy across dims 178..204
       const meanVec = new Float32Array(204);
+      let fingerMotionEnergy = 0;
       for (const f of frames) {
-        for (let d = 0; d < 204; d++) meanVec[d] += f[d] / T;
+        let e = 0;
+        for (let d = 0; d < 204; d++) {
+          meanVec[d] += f[d] / T;
+          if (d >= 178) e += f[d] * f[d];
+        }
+        fingerMotionEnergy += Math.sqrt(e) / T;
       }
       let bestSim = -1;
       let bestProto: (CustomSignPrototype & { _kind: "custom-prototype" | "real-prototype" }) | null = null;
       for (const p of allProtos) {
-        const s1 = cosineSimilaritySlice(meanVec, p.centroid, 163);
-        const s2 = p.centroid_mirrored ? cosineSimilaritySlice(meanVec, p.centroid_mirrored, 163) : -1;
+        // Dynamic signs like PAIN require active hand/finger movement
+        if (p.requires_motion && fingerMotionEnergy < 0.05) continue;
+
+        const s1 = p.phases
+          ? computePhaseSimilarity(frames, p.phases)
+          : cosineSimilaritySlice(meanVec, p.centroid, 163);
+        const s2 = p.phases_mirrored
+          ? computePhaseSimilarity(frames, p.phases_mirrored)
+          : p.centroid_mirrored
+          ? cosineSimilaritySlice(meanVec, p.centroid_mirrored, 163)
+          : -1;
         const sim = Math.max(s1, s2);
         if (sim > bestSim) {
           bestSim = sim;
           bestProto = p;
         }
       }
-      if (bestProto && bestSim >= 0.84) {
+      if (bestProto && bestSim >= 0.80) {
         return {
           glosses: [bestProto.gloss],
           modality: bestProto.modality,

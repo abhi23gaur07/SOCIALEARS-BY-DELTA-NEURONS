@@ -80,6 +80,7 @@ def main():
             "modality": args.modality,
             "centroid": np.mean(seq_orig, axis=0).tolist(),
             "centroid_mirrored": np.mean(seq_flip, axis=0).tolist(),
+            "requires_motion": False,
             "source": "real_user_image_mediapipe",
         }
     )

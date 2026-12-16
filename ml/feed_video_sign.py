@@ -98,6 +98,12 @@ def main():
         with open(args.proto_file, "r", encoding="utf-8") as f:
             protos = json.load(f)
 
+    def three_phases(arr: np.ndarray) -> list[list[float]]:
+        chunks = np.array_split(arr, 3, axis=0)
+        return [np.mean(c, axis=0).tolist() for c in chunks if len(c) > 0]
+
+    finger_motion_energy = float(np.mean(np.linalg.norm(seq_orig[:, 178:204], axis=1)))
+
     protos = [p for p in protos if p.get("gloss") != gloss]
     protos.append(
         {
@@ -106,6 +112,9 @@ def main():
             "modality": args.modality,
             "centroid": np.mean(seq_orig, axis=0).tolist(),
             "centroid_mirrored": np.mean(seq_flip, axis=0).tolist(),
+            "phases": three_phases(seq_orig),
+            "phases_mirrored": three_phases(seq_flip),
+            "requires_motion": finger_motion_energy > 0.08,
             "source": "real_user_video_mediapipe",
         }
     )
