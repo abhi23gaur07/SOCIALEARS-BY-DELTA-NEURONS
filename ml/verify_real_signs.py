@@ -15,6 +15,8 @@ for gloss, path in [
     ("COUGH", "ml/data/isolated/user_ref_01/COUGH/cough_vid_orig.npy"),
     ("SIGN", "ml/data/isolated/user_ref_01/SIGN/sign_vid_orig.npy"),
     ("HELLO", "ml/data/isolated/user_ref_01/HELLO/hello_vid_orig.npy"),
+    ("WAIT", "ml/data/isolated/user_ref_01/WAIT/wait_vid_orig.npy"),
+    ("PLEASE", "ml/data/isolated/user_ref_01/PLEASE/please_vid_orig.npy"),
 ]:
     base = np.load(path)
     hits = 0

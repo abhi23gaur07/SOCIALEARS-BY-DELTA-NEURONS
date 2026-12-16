@@ -539,8 +539,11 @@ def bake_all_animations(
 
 
 if __name__ == "__main__":
+    base = Path("app/public/models/isl_girl_avatar.glb")
+    if not base.exists():
+        base = Path("app/public/models/isl_girl_animated.glb")
     bake_all_animations(
-        Path("app/public/models/isl_girl_avatar.glb"),
+        base,
         Path("ml/vocab/workplace_isl.json"),
         Path("app/public/models/isl_avatar_motions.json"),
         Path("ml/data"),
