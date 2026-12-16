@@ -31,6 +31,10 @@ signs = [
     ("HELLO", "ml/data/isolated/user_ref_01/HELLO/hello_vid_orig.npy"),
     ("WAIT", "ml/data/isolated/user_ref_01/WAIT/wait_vid_orig.npy"),
     ("PLEASE", "ml/data/isolated/user_ref_01/PLEASE/please_vid_orig.npy"),
+    ("ONE", "ml/data/isolated/user_ref_01/ONE/one_v00_orig.npy"),
+    ("TWO", "ml/data/isolated/user_ref_01/TWO/two_v00_orig.npy"),
+    ("THREE", "ml/data/isolated/user_ref_01/THREE/three_v00_orig.npy"),
+    ("FOUR", "ml/data/isolated/user_ref_01/FOUR/four_v00_orig.npy"),
 ]
 
 loaded = {g: np.load(p) for g, p in signs}
@@ -63,6 +67,24 @@ for gloss, path in signs:
 for a, b in [("PLEASE", "WAIT"), ("COUGH", "FEVER"), ("STOMACH", "PAIN"), ("HELLO", "INDIAN")]:
     seq = concatenate_continuous_clips([loaded[a], loaded[b]], transition_frames=5)
     print(f"[Continuous] {a}+{b} -> {predict(seq)}")
+
+# Held-out unseen INCLUDE signer evaluation
+from pathlib import Path
+inc_dir = Path("ml/data/isolated/include_signer_03")
+if inc_dir.exists():
+    inc_hits = 0
+    inc_total = 0
+    inc_details = []
+    for g_dir in sorted(inc_dir.iterdir()):
+        if not g_dir.is_dir():
+            continue
+        for f in sorted(g_dir.glob("*.npy")):
+            inc_total += 1
+            pred = predict(np.load(f))
+            if g_dir.name in pred:
+                inc_hits += 1
+            inc_details.append(f"{g_dir.name}->{pred}")
+    print(f"[INCLUDE Unseen Signer 03] Exact gloss hit: {inc_hits}/{inc_total} ({(100*inc_hits/max(1,inc_total)):.1f}%) | {inc_details}")
 
 # Negative / idle false-positive checks
 idle = np.zeros((30, 204), dtype=np.float32)

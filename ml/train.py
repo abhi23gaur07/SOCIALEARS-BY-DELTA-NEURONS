@@ -222,14 +222,37 @@ def main():
                     partial_iso.append(SampleRecord(signer_id=r.signer_id, gloss_ids=r.gloss_ids, modality_id=r.modality_id, features_array=arr[:cut].astype(np.float32)))
         records.extend(partial_iso)
         if isolated:
-            synth_cont = build_synthetic_continuous_from_isolated(isolated, vocab, rng, num_samples=max(450, len(isolated) * 18))
+            synth_cont = build_synthetic_continuous_from_isolated(isolated, vocab, rng, num_samples=min(900, max(450, len(isolated) * 6)))
             records.extend(synth_cont)
         real_signers = {r.signer_id for r in records}
-        if args.bootstrap_demo and len(real_signers) < 3:
+        if args.bootstrap_demo:
             data_source = "hybrid_real_plus_bootstrap"
-            # Emphasize real human video signs alongside bootstrap + explicit <BLANK> idle negatives
-            records = records * 10 + generate_bootstrap_signer_data(vocab, num_signers=10) + generate_blank_negative_data(220, 40)
-            print(f"[ISL Train] Hybrid training: merged real extracted clips + negatives + bootstrap across {len(records)} sequences")
+            # Emphasize user's exact reference videos + multi-signer public INCLUDE clips alongside negatives & bootstrap
+            user_recs = [r for r in records if r.signer_id == "user_ref_01"]
+            other_real_recs = [r for r in records if r.signer_id != "user_ref_01"]
+            weighted_real = user_recs * 16 + other_real_recs * 3
+            # Hard zero-hand idle + jitter negatives so neutral / handless frames never trigger ONE..FOUR
+            hard_negs: list[SampleRecord] = []
+            neg_rng = np.random.default_rng(777)
+            for _ in range(90):
+                t_len = int(neg_rng.integers(24, 42))
+                base = np.zeros((t_len, 204), dtype=np.float32)
+                base[:, 15:21] = neg_rng.uniform(-0.8, 0.9, size=(1, 6)).astype(np.float32)
+                base[:, 153:163] = neg_rng.uniform(0.6, 2.0, size=(1, 10)).astype(np.float32)
+                if neg_rng.random() < 0.5:
+                    base += neg_rng.normal(0.0, 0.08, size=base.shape).astype(np.float32)
+                hard_negs.append(SampleRecord(signer_id="blank_neg", gloss_ids=[0], modality_id=0, features_array=base))
+            records = (
+                weighted_real
+                + generate_bootstrap_signer_data(vocab, num_signers=10)
+                + generate_blank_negative_data(220, 40)
+                + hard_negs
+            )
+            print(
+                f"[ISL Train] Hybrid training: {len(user_recs)} user clips (x12) + "
+                f"{len(other_real_recs)} real multi-signer clips (x3) + bootstrap + negatives "
+                f"({len(records)} total sequences across {len(real_signers)} real signers)"
+            )
         else:
             records = records + generate_blank_negative_data(120, 20)
             print(f"[ISL Train] Loaded {len(records)} real samples (isolated + stitched continuous + negatives)")
@@ -245,8 +268,11 @@ def main():
 
     signers = sorted({r.signer_id for r in records})
     synth_signers = [s for s in signers if s.startswith("synth_signer_")]
+    include_signers = [s for s in signers if s.startswith("include_signer_")]
     if data_source == "hybrid_real_plus_bootstrap" and len(synth_signers) > args.unseen_signers:
         val_signers = set(synth_signers[-args.unseen_signers :])
+        if len(include_signers) >= 4:
+            val_signers.add(include_signers[-1])
     elif len(signers) <= args.unseen_signers:
         val_signers = {signers[-1]}
     else:

@@ -1,12 +1,16 @@
 {
-  "loss": 0.09844118094344328,
-  "wer": 0.013414634146341465,
-  "sentence_acc": 0.9451219512195121,
+  "loss": 0.02853477538653471,
+  "wer": 0.0037682789651293583,
+  "sentence_acc": 0.984251968503937,
   "modality_acc": 1.0,
-  "samples": 328,
-  "epoch": 9,
+  "samples": 889,
+  "epoch": 20,
   "data_source": "hybrid_real_plus_bootstrap",
   "train_signers": [
+    "blank_neg",
+    "include_signer_00",
+    "include_signer_01",
+    "include_signer_02",
     "synth_signer_00",
     "synth_signer_01",
     "synth_signer_02",
@@ -18,12 +22,13 @@
     "user_ref_01"
   ],
   "unseen_test_signers": [
+    "include_signer_03",
     "synth_signer_08",
     "synth_signer_09"
   ],
-  "train_samples": 6232,
-  "test_samples": 328,
+  "train_samples": 6667,
+  "test_samples": 889,
   "num_glosses": 112,
   "device": "NVIDIA GeForce RTX 5050 Laptop GPU",
-  "train_seconds": 184.92
+  "train_seconds": 316.59
 }

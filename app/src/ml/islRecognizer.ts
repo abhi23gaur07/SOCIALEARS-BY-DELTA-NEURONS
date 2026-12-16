@@ -148,7 +148,7 @@ export class IslRecognizer {
   private lastPartialMs = 0;
   private customPrototypes: CustomSignPrototype[] = [];
 
-  async init(modelUrl = "./models/isl_dual_head.onnx?v=26", bundleUrl = "./models/isl_bundle.json?v=26"): Promise<void> {
+  async init(modelUrl = "./models/isl_dual_head.onnx?v=27", bundleUrl = "./models/isl_bundle.json?v=27"): Promise<void> {
     // Use full origin-resolved path so Vite's /assets/*.js never resolves ./ort/ to /assets/ort/
     ort.env.wasm.wasmPaths = new URL("./ort/", window.location.href).href;
     ort.env.wasm.numThreads = 1;

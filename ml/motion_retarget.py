@@ -71,13 +71,15 @@ def build_avatar_motion_bank(vocab_path: Path, data_dir: Path, out_path: Path):
     vocab = load_vocab(vocab_path)
     glosses = [g for g in vocab["glosses"] if g != "<BLANK>"]
 
-    # Check if any real isolated .npy clips exist per gloss (always prefer *_orig.npy over *_flip.npy)
+    # Check if any real isolated .npy clips exist per gloss (always prefer user_ref_01 and *_orig.npy)
     real_clips: dict[str, Path] = {}
     iso_dir = data_dir / "isolated"
     if iso_dir.exists():
-        for signer_dir in sorted(iso_dir.iterdir()):
-            if not signer_dir.is_dir():
-                continue
+        signer_dirs = sorted(
+            [d for d in iso_dir.iterdir() if d.is_dir()],
+            key=lambda d: (0 if d.name == "user_ref_01" else 1, d.name),
+        )
+        for signer_dir in signer_dirs:
             for g_dir in sorted(signer_dir.iterdir()):
                 if g_dir.is_dir() and g_dir.name.upper() not in real_clips:
                     origs = sorted(g_dir.glob("*_orig.npy"))
