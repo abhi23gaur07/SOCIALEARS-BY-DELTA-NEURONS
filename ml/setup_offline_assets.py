@@ -16,14 +16,15 @@ MEDIAPIPE_MODELS = {
 }
 
 
-def copy_dir_files(src: Path, dst: Path, exts: tuple[str, ...]) -> int:
+def copy_selected_files(src: Path, dst: Path, names: tuple[str, ...]) -> int:
     dst.mkdir(parents=True, exist_ok=True)
     count = 0
     if not src.exists():
         print(f"[Assets] Warning: missing {src}")
         return 0
-    for f in src.iterdir():
-        if f.is_file() and f.suffix.lower() in exts:
+    for name in names:
+        f = src / name
+        if f.is_file():
             shutil.copy2(f, dst / f.name)
             count += 1
     return count
@@ -34,15 +35,28 @@ def main():
     mp_dir = app_dir / "public" / "mediapipe"
     mp_dir.mkdir(parents=True, exist_ok=True)
 
-    # 1. Copy MediaPipe WASM files from node_modules
+    # 1. Copy required MediaPipe WASM files from node_modules (SIMD + non-SIMD fallback)
     mp_wasm_src = app_dir / "node_modules" / "@mediapipe" / "tasks-vision" / "wasm"
-    n_mp = copy_dir_files(mp_wasm_src, mp_dir / "wasm", (".wasm", ".js", ".mjs"))
+    n_mp = copy_selected_files(
+        mp_wasm_src,
+        mp_dir / "wasm",
+        (
+            "vision_wasm_internal.js",
+            "vision_wasm_internal.wasm",
+            "vision_wasm_nosimd_internal.js",
+            "vision_wasm_nosimd_internal.wasm",
+        ),
+    )
     print(f"[Assets] Copied {n_mp} MediaPipe WASM/JS files -> {mp_dir / 'wasm'}")
 
-    # 2. Copy ONNX Runtime Web WASM/MJS files from node_modules
+    # 2. Copy lean ONNX Runtime Web WASM runtime files (no unused WebGPU/JSPI/Asyncify bloat)
     ort_src = app_dir / "node_modules" / "onnxruntime-web" / "dist"
     ort_dst = app_dir / "public" / "ort"
-    n_ort = copy_dir_files(ort_src, ort_dst, (".wasm", ".mjs", ".js"))
+    n_ort = copy_selected_files(
+        ort_src,
+        ort_dst,
+        ("ort-wasm-simd-threaded.mjs", "ort-wasm-simd-threaded.wasm"),
+    )
     print(f"[Assets] Copied {n_ort} ONNX Runtime Web files -> {ort_dst}")
 
     # 3. Download MediaPipe .task models locally for 100% offline vision
