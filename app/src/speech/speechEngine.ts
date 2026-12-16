@@ -1,7 +1,8 @@
 export class SpeechEngine {
   private voices: SpeechSynthesisVoice[] = [];
   private recognition: any = null;
-  private isListening = false;
+  public isListening = false;
+  private keepAlive = false;
 
   initTTS(): void {
     if (!("speechSynthesis" in window)) return;
@@ -10,7 +11,6 @@ export class SpeechEngine {
     };
     loadVoices();
     window.speechSynthesis.onvoiceschanged = loadVoices;
-    // Pre-warm utterance queue silently so first spoken sentence starts in <60ms
     try {
       const warm = new SpeechSynthesisUtterance("");
       warm.volume = 0;
@@ -26,7 +26,6 @@ export class SpeechEngine {
     window.speechSynthesis.cancel();
     const utt = new SpeechSynthesisUtterance(text);
 
-    // Prefer local offline Indian English / English OS voice
     const localVoice =
       this.voices.find((v) => v.localService && v.lang.startsWith("en-IN")) ??
       this.voices.find((v) => v.localService && v.lang.startsWith("en")) ??
@@ -45,74 +44,101 @@ export class SpeechEngine {
     return Boolean((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition);
   }
 
-  startSpeechRecognition(callbacks: {
+  startContinuousRecognition(callbacks: {
     onInterim: (text: string) => void;
     onFinal: (text: string) => void;
     onError: (msg: string) => void;
-    onEnd: () => void;
+    onStateChange: (listening: boolean) => void;
   }): void {
     const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SR) {
-      callbacks.onError("Browser SpeechRecognition unavailable — use Quick Counter Phrases or Text Input offline.");
-      callbacks.onEnd();
+      callbacks.onError("Browser SpeechRecognition unavailable — type live below or tap Quick Counter Phrases offline.");
+      callbacks.onStateChange(false);
       return;
     }
 
-    if (this.isListening && this.recognition) {
+    if (this.isListening) {
       this.stopSpeechRecognition();
+      callbacks.onStateChange(false);
       return;
     }
 
-    const rec = new SR();
-    rec.lang = "en-IN";
-    rec.interimResults = true;
-    rec.continuous = false;
-    rec.maxAlternatives = 1;
+    const startInstance = () => {
+      const rec = new SR();
+      rec.lang = "en-IN";
+      rec.interimResults = true;
+      rec.continuous = true;
+      rec.maxAlternatives = 1;
 
-    rec.onresult = (event: any) => {
-      let interim = "";
-      let finalStr = "";
-      for (let i = event.resultIndex; i < event.results.length; i++) {
-        const transcript = event.results[i][0].transcript;
-        if (event.results[i].isFinal) {
-          finalStr += transcript;
-        } else {
-          interim += transcript;
+      let committedLen = 0;
+
+      rec.onresult = (event: any) => {
+        let interim = "";
+        let finalChunk = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const transcript = event.results[i][0].transcript;
+          if (event.results[i].isFinal) {
+            finalChunk += transcript + " ";
+          } else {
+            interim += transcript;
+          }
         }
-      }
-      if (interim) callbacks.onInterim(interim);
-      if (finalStr) callbacks.onFinal(finalStr);
+        if (interim.trim()) {
+          callbacks.onInterim(interim.trim());
+        }
+        if (finalChunk.trim()) {
+          committedLen += finalChunk.length;
+          callbacks.onFinal(finalChunk.trim());
+        }
+        void committedLen;
+      };
+
+      rec.onerror = (event: any) => {
+        const errCode = event?.error ?? "unknown";
+        if (errCode === "network") {
+          this.keepAlive = false;
+          this.isListening = false;
+          callbacks.onStateChange(false);
+          callbacks.onError(
+            "Chrome SpeechRecognition needs internet. In Airplane Mode, type directly (avatar signs live as you type!) or tap Quick Counter Phrases."
+          );
+        } else if (errCode !== "no-speech" && errCode !== "aborted") {
+          callbacks.onError(`Mic warning: ${errCode}`);
+        }
+      };
+
+      rec.onend = () => {
+        if (this.keepAlive) {
+          try {
+            rec.start();
+            return;
+          } catch {
+            // Fall through if restart blocked
+          }
+        }
+        this.isListening = false;
+        callbacks.onStateChange(false);
+      };
+
+      this.recognition = rec;
+      this.isListening = true;
+      this.keepAlive = true;
+      callbacks.onStateChange(true);
+      rec.start();
     };
 
-    rec.onerror = (event: any) => {
-      const errCode = event?.error ?? "unknown";
-      if (errCode === "network") {
-        callbacks.onError(
-          "Browser SpeechRecognition requires internet in Chrome. In pure Offline Mode, use Quick Counter Phrases or type below to drive the 3D ISL Avatar."
-        );
-      } else {
-        callbacks.onError(`Mic error: ${errCode}`);
-      }
-    };
-
-    rec.onend = () => {
-      this.isListening = false;
-      callbacks.onEnd();
-    };
-
-    this.recognition = rec;
-    this.isListening = true;
-    rec.start();
+    startInstance();
   }
 
   stopSpeechRecognition(): void {
-    if (this.recognition && this.isListening) {
+    this.keepAlive = false;
+    this.isListening = false;
+    if (this.recognition) {
       try {
         this.recognition.stop();
       } catch {
         // ignore
       }
     }
-    this.isListening = false;
   }
 }

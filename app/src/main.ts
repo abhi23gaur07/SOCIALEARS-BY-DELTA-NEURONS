@@ -101,7 +101,7 @@ function renderShell() {
         <div class="card-header">
           <div class="card-title">Staff Speech / Text → 3D ISL Avatar</div>
           <div class="tab-group">
-            <button id="btnMic" class="btn primary">Speak (Mic)</button>
+            <button id="btnMic" class="btn primary">Live Agent Mic (Auto Avatar)</button>
             <button id="btnRepeatAvatar" class="btn">Replay Avatar</button>
           </div>
         </div>
@@ -231,14 +231,48 @@ async function refreshLogs() {
 }
 
 let lastStaffTranslation: { glosses: string[]; modality: string; sentence: string } | null = null;
+let streamedGlossCount = 0;
 
-async function handleStaffReply(rawText: string) {
+function streamStaffToAvatarLive(rawText: string) {
   const t0 = performance.now();
   const translated = textToIslGloss(rawText, recognizer.bundle);
   if (!translated.glosses.length) return;
   lastStaffTranslation = translated;
 
-  avatar?.playGlossSequence(translated.glosses, translated.modality);
+  // Stream only newly spoken/typed glosses onto the 3D Avatar at the same time as speech
+  if (translated.glosses.length > streamedGlossCount) {
+    const delta = translated.glosses.slice(streamedGlossCount);
+    streamedGlossCount = translated.glosses.length;
+    avatar?.appendStreamingGlosses(delta, translated.modality);
+  } else if (translated.glosses.length < streamedGlossCount) {
+    streamedGlossCount = translated.glosses.length;
+    avatar?.playGlossSequence(translated.glosses, translated.modality);
+  }
+
+  lastAvatarLatency = Math.round((performance.now() - t0) * 10) / 10;
+  document.getElementById("telAvaMs")!.textContent = `${lastAvatarLatency} ms`;
+
+  const glossEl = document.getElementById("avatarGlosses")!;
+  glossEl.innerHTML =
+    `<span class="modality-chip" style="background:rgba(16,185,129,0.18);border-color:#10b981;color:#6ee7b7;">LIVE STREAM</span>` +
+    translated.glosses.map((g) => `<span class="gloss-chip">${g}</span>`).join("") +
+    `<span class="modality-chip">FACIAL: ${translated.modality}</span>`;
+  document.getElementById("avatarCaption")!.textContent = translated.sentence;
+}
+
+async function handleStaffReply(rawText: string, alreadyStreamed = false) {
+  const t0 = performance.now();
+  const translated = textToIslGloss(rawText, recognizer.bundle);
+  if (!translated.glosses.length) return;
+  lastStaffTranslation = translated;
+
+  if (alreadyStreamed && translated.glosses.length > streamedGlossCount) {
+    avatar?.appendStreamingGlosses(translated.glosses.slice(streamedGlossCount), translated.modality);
+  } else if (!alreadyStreamed) {
+    avatar?.playGlossSequence(translated.glosses, translated.modality);
+  }
+  streamedGlossCount = 0;
+
   lastAvatarLatency = Math.round((performance.now() - t0) * 10) / 10;
   document.getElementById("telAvaMs")!.textContent = `${lastAvatarLatency} ms`;
 
@@ -272,11 +306,14 @@ async function handleSignerOutput(glosses: string[], modality: string, inference
 
   const glossEl = document.getElementById("signerGlosses")!;
   glossEl.innerHTML =
+    (!isFinal
+      ? `<span class="modality-chip" style="background:rgba(56,189,248,0.2);border-color:#38bdf8;color:#7dd3fc;">LIVE SIGNING</span>`
+      : "") +
     (glosses.length ? glosses : ["DETECTING"]).map((g) => `<span class="gloss-chip">${g}</span>`).join("") +
     `<span class="modality-chip">${modality}</span>`;
 
   const sentEl = document.getElementById("signerSentence")!;
-  sentEl.textContent = sentence || (isFinal ? "No clear sign detected — try again" : "Signing...");
+  sentEl.textContent = sentence || (isFinal ? "No clear sign detected — try again" : "Signing continuously...");
 
   if (isFinal && sentence) {
     const ttsMs = speech.speakOffline(sentence);
@@ -487,6 +524,15 @@ async function bootstrap() {
     }
   });
 
+  document.getElementById("staffInput")!.addEventListener("input", (e) => {
+    const val = (e.target as HTMLInputElement).value;
+    if (val.trim()) {
+      streamStaffToAvatarLive(val);
+    } else {
+      streamedGlossCount = 0;
+    }
+  });
+
   document.getElementById("staffInput")!.addEventListener("keydown", (e) => {
     if (e.key === "Enter") document.getElementById("btnSendStaff")!.click();
   });
@@ -499,16 +545,25 @@ async function bootstrap() {
 
   document.getElementById("btnMic")!.addEventListener("click", () => {
     const inp = document.getElementById("staffInput") as HTMLInputElement;
-    speech.startSpeechRecognition({
-      onInterim: (t) => (inp.value = t),
+    const micBtn = document.getElementById("btnMic")!;
+    streamedGlossCount = 0;
+    speech.startContinuousRecognition({
+      onInterim: (t) => {
+        inp.value = t;
+        streamStaffToAvatarLive(t);
+      },
       onFinal: (t) => {
         inp.value = t;
-        handleStaffReply(t);
+        handleStaffReply(t, true);
       },
       onError: (msg) => {
         document.getElementById("avatarCaption")!.textContent = msg;
       },
-      onEnd: () => {}
+      onStateChange: (listening) => {
+        micBtn.textContent = listening ? "Listening Live (Stop Mic)" : "Live Agent Mic (Auto Avatar)";
+        micBtn.classList.toggle("danger", listening);
+        micBtn.classList.toggle("primary", !listening);
+      }
     });
   });
 

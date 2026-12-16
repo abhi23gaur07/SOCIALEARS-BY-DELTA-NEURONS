@@ -58,9 +58,10 @@ export class IslRecognizer {
   private session: ort.InferenceSession | null = null;
   public bundle: IslBundle | null = null;
   private ringBuffer: Float32Array[] = [];
-  private readonly maxBufferFrames = 120;
+  private readonly maxBufferFrames = 90;
   private activeSigning = false;
   private settleStartMs: number | null = null;
+  private pauseStartMs: number | null = null;
   private lastPartialMs = 0;
   private customPrototypes: CustomSignPrototype[] = [];
 
@@ -87,6 +88,7 @@ export class IslRecognizer {
     this.ringBuffer = [];
     this.activeSigning = false;
     this.settleStartMs = null;
+    this.pauseStartMs = null;
   }
 
   getBufferLength(): number {
@@ -105,18 +107,37 @@ export class IslRecognizer {
     handsAboveRest: boolean,
     nowMs: number
   ): Promise<{ event: "idle" | "partial" | "final"; result?: RecognitionResult }> {
-    const motionThreshold = 0.045;
-    const isMoving = wristEnergy > motionThreshold || handsAboveRest;
+    const motionThreshold = 0.042;
+    const isMoving = wristEnergy > motionThreshold;
 
-    if (isMoving) {
+    if (isMoving || handsAboveRest) {
       this.activeSigning = true;
       this.settleStartMs = null;
       this.ringBuffer.push(features);
-      if (this.ringBuffer.length > this.maxBufferFrames) {
-        this.ringBuffer.shift();
+
+      // Continuous utterance boundary: brief hold/pause while hands are still up (450 ms)
+      if (!isMoving && this.ringBuffer.length >= 16) {
+        if (this.pauseStartMs === null) this.pauseStartMs = nowMs;
+        if (nowMs - this.pauseStartMs >= 450) {
+          const seq = this.ringBuffer.slice();
+          this.clearBuffer();
+          const finalRes = await this.runInference(seq);
+          return { event: "final", result: finalRes };
+        }
+      } else {
+        this.pauseStartMs = null;
       }
 
-      if (this.ringBuffer.length >= 16 && nowMs - this.lastPartialMs >= 400) {
+      // Max continuous segment length reached -> emit sentence and keep rolling seamlessly
+      if (this.ringBuffer.length >= this.maxBufferFrames) {
+        const seq = this.ringBuffer.slice();
+        this.clearBuffer();
+        const finalRes = await this.runInference(seq);
+        return { event: "final", result: finalRes };
+      }
+
+      // Live streaming partial preview every 350 ms while signing
+      if (this.ringBuffer.length >= 12 && nowMs - this.lastPartialMs >= 350) {
         this.lastPartialMs = nowMs;
         const partial = await this.runInference(this.ringBuffer);
         return { event: "partial", result: partial };
@@ -124,15 +145,16 @@ export class IslRecognizer {
       return { event: "idle" };
     }
 
+    this.pauseStartMs = null;
     if (this.activeSigning) {
       if (this.settleStartMs === null) {
         this.settleStartMs = nowMs;
       }
-      // 250ms settle window -> instant final inference
+      // 250 ms hand-drop settle window -> instant final inference
       if (nowMs - this.settleStartMs >= 250) {
         const seq = this.ringBuffer.slice();
         this.clearBuffer();
-        if (seq.length >= 10) {
+        if (seq.length >= 8) {
           const finalRes = await this.runInference(seq);
           return { event: "final", result: finalRes };
         }

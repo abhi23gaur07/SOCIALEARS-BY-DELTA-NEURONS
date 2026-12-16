@@ -200,6 +200,22 @@ export class IslAvatar {
     this.advanceQueue(performance.now());
   }
 
+  appendStreamingGlosses(glosses: string[], modality: string): void {
+    for (const g of glosses) {
+      if (g.startsWith("FS:")) {
+        const word = g.slice(3);
+        for (const ch of word.slice(0, 6)) {
+          this.queue.push({ gloss: `LETTER_${ch}`, modality });
+        }
+      } else {
+        this.queue.push({ gloss: g, modality });
+      }
+    }
+    if (!this.activeGloss) {
+      this.advanceQueue(performance.now());
+    }
+  }
+
   private advanceQueue(nowMs: number): void {
     if (this.queue.length === 0) {
       this.activeGloss = null;
