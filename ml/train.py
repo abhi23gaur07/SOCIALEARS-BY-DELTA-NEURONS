@@ -189,7 +189,10 @@ def main():
         )
 
     signers = sorted({r.signer_id for r in records})
-    if len(signers) <= args.unseen_signers:
+    synth_signers = [s for s in signers if s.startswith("synth_signer_")]
+    if data_source == "hybrid_real_plus_bootstrap" and len(synth_signers) > args.unseen_signers:
+        val_signers = set(synth_signers[-args.unseen_signers :])
+    elif len(signers) <= args.unseen_signers:
         val_signers = {signers[-1]}
     else:
         val_signers = set(signers[-args.unseen_signers :])
