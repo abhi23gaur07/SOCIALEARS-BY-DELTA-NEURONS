@@ -68,10 +68,10 @@ function renderShell() {
       <!-- PANEL 1: DEAF SIGNER -> TEXT + SPEECH -->
       <section id="signerCard" class="card">
         <div class="card-header">
-          <div class="card-title">Deaf Signer → Text & Speech (ISL Camera)</div>
+          <div class="card-title">Deaf Signer → ISL Camera</div>
           <div class="tab-group">
-            <button id="btnCamToggle" class="btn primary">Allow Camera & Start</button>
-            <button id="btnRecordTranslate" class="btn success">Record 2.5s & Translate</button>
+            <button id="btnCamToggle" class="btn primary">Allow Camera</button>
+            <button id="btnRecordTranslate" class="btn success">Record 2.5s</button>
             <button id="btnDemoSign" class="btn">Simulate Sign</button>
           </div>
         </div>
@@ -99,9 +99,9 @@ function renderShell() {
       <!-- PANEL 2: HEARING STAFF SPEECH / TEXT -> 3D ISL AVATAR -->
       <section class="card">
         <div class="card-header">
-          <div class="card-title">Staff Speech / Text → 3D ISL Avatar</div>
+          <div class="card-title">Staff Speech → 3D ISL Avatar</div>
           <div class="tab-group">
-            <button id="btnMic" class="btn primary">Live Agent Mic (Auto Avatar)</button>
+            <button id="btnMic" class="btn primary">Live Agent Mic</button>
             <button id="btnRepeatAvatar" class="btn">Replay Avatar</button>
           </div>
         </div>
@@ -477,7 +477,7 @@ async function toggleCamera() {
     cameraStream?.getTracks().forEach((t) => t.stop());
     cameraStream = null;
     video.srcObject = null;
-    btn.textContent = "Allow Camera & Start";
+    btn.textContent = "Allow Camera";
     btn.classList.remove("danger");
     btn.classList.add("primary");
     hud.textContent = "Camera stopped";
@@ -576,7 +576,7 @@ async function bootstrap() {
     btn.textContent = "Recording (2.5s)...";
     setTimeout(async () => {
       isRecordingManualSign = false;
-      btn.textContent = "Record 2.5s & Translate";
+      btn.textContent = "Record 2.5s";
       if (manualSignFrames.length < 6) {
         document.getElementById("signerSentence")!.textContent = "Keep your hands visible to the camera and try again.";
         return;
@@ -650,7 +650,7 @@ async function bootstrap() {
         document.getElementById("avatarCaption")!.textContent = msg;
       },
       onStateChange: (listening) => {
-        micBtn.textContent = listening ? "Listening Live (Stop Mic)" : "Live Agent Mic (Auto Avatar)";
+        micBtn.textContent = listening ? "Listening (Stop)" : "Live Agent Mic";
         micBtn.classList.toggle("danger", listening);
         micBtn.classList.toggle("primary", !listening);
       }
