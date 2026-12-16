@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 340" width="860" height="340">
+  <rect width="860" height="340" rx="16" fill="#0b1220" stroke="#253451" stroke-width="2"/>
+  <text x="28" y="38" fill="#f8fafc" font-family="Segoe UI, Inter, sans-serif" font-size="18" font-weight="700">204-Dimensional Per-Frame Feature Vector (MediaPipe Tasks)</text>
+  <text x="28" y="60" fill="#94a3b8" font-family="Segoe UI, Inter, sans-serif" font-size="12">Identical extraction in Python training (ml/extract_features.py) and Offline Browser PWA (app/src/ml/featureExtractor204.ts)</text>
+
+  <!-- Bars -->
+  <g font-family="Segoe UI, Inter, sans-serif" font-size="13">
+    <!-- 1. Hand Shapes: 126 dims -->
+    <text x="28" y="104" fill="#e2e8f0" font-weight="600">Both Hands (21x3x2)</text>
+    <rect x="230" y="88" width="520" height="24" rx="6" fill="#1e293b"/>
+    <rect x="230" y="88" width="321" height="24" rx="6" fill="#38bdf8"/>
+    <text x="562" y="105" fill="#7dd3fc" font-weight="700">126 dims (61.8%) — Wrist-centered / Palm-normalized</text>
+
+    <!-- 2. Upper-Body Pose: 27 dims -->
+    <text x="28" y="150" fill="#e2e8f0" font-weight="600">Upper-Body Pose (9x3)</text>
+    <rect x="230" y="134" width="520" height="24" rx="6" fill="#1e293b"/>
+    <rect x="230" y="134" width="69" height="24" rx="6" fill="#6366f1"/>
+    <text x="310" y="151" fill="#a5b4fc" font-weight="700">27 dims (13.2%) — Mid-shoulder / Shoulder-width norm</text>
+
+    <!-- 3. Motion Velocity: 26 dims -->
+    <text x="28" y="196" fill="#e2e8f0" font-weight="600">Motion Velocity (Delta)</text>
+    <rect x="230" y="180" width="520" height="24" rx="6" fill="#1e293b"/>
+    <rect x="230" y="180" width="66" height="24" rx="6" fill="#10b981"/>
+    <text x="307" y="197" fill="#6ee7b7" font-weight="700">26 dims (12.7%) — 13 keypoint (dx, dy) + endpointing</text>
+
+    <!-- 4. Facial NMMs: 15 dims -->
+    <text x="28" y="242" fill="#e2e8f0" font-weight="600">Facial Grammar (NMMs)</text>
+    <rect x="230" y="226" width="520" height="24" rx="6" fill="#1e293b"/>
+    <rect x="230" y="226" width="38" height="24" rx="6" fill="#f59e0b"/>
+    <text x="279" y="243" fill="#fde68a" font-weight="700">15 dims (7.4%) — 12 Blendshapes + Pitch/Yaw/Roll</text>
+
+    <!-- 5. Spatial Contacts: 10 dims -->
+    <text x="28" y="288" fill="#e2e8f0" font-weight="600">Spatial Contact Dists</text>
+    <rect x="230" y="272" width="520" height="24" rx="6" fill="#1e293b"/>
+    <rect x="230" y="272" width="26" height="24" rx="6" fill="#ec4899"/>
+    <text x="267" y="289" fill="#f9a8d4" font-weight="700">10 dims (4.9%) — Wrists to Nose/Chin/Forehead/Chest</text>
+  </g>
+
+  <text x="28" y="324" fill="#64748b" font-family="Segoe UI, Inter, sans-serif" font-size="11">Total Feature Vector = 27 + 126 + 10 + 15 + 26 = 204 floats/frame | SocialEars by Delta Neurons</text>
+</svg>

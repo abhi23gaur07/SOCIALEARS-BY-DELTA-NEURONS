@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 300" width="860" height="300">
+  <rect width="860" height="300" rx="16" fill="#0b1220" stroke="#253451" stroke-width="2"/>
+  <text x="28" y="38" fill="#f8fafc" font-family="Segoe UI, Inter, sans-serif" font-size="18" font-weight="700">Sub-1-Second Offline Latency Budget (Sign End -> Spoken Audio)</text>
+  <text x="28" y="60" fill="#94a3b8" font-family="Segoe UI, Inter, sans-serif" font-size="12">Target Limit: 1,000 ms | Architecture Budget: ~355 ms (~2.8x faster than limit)</text>
+
+  <!-- Stacked Horizontal Bar representing 1000ms scale (0.76px per ms -> 760px total) -->
+  <rect x="28" y="92" width="760" height="44" rx="8" fill="#162036" stroke="#334155"/>
+  <!-- 250ms Endpointing = 190px -->
+  <rect x="28" y="92" width="190" height="44" rx="8" fill="#38bdf8"/>
+  <!-- 40ms Mobile ONNX = 30px (measured 1.23ms on PC CPU, ~25-40ms mobile WASM) -->
+  <rect x="218" y="92" width="31" height="44" fill="#6366f1"/>
+  <!-- 5ms Grammar = 6px -->
+  <rect x="249" y="92" width="8" height="44" fill="#f59e0b"/>
+  <!-- 60ms Pre-warmed TTS = 46px -->
+  <rect x="257" y="92" width="46" height="44" fill="#10b981"/>
+
+  <!-- Marker at 355ms and 1000ms -->
+  <line x1="303" y1="84" x2="303" y2="148" stroke="#10b981" stroke-width="2" stroke-dasharray="4 3"/>
+  <text x="312" y="119" fill="#6ee7b7" font-family="Segoe UI, Inter, sans-serif" font-size="13" font-weight="700">~355 ms Total (645 ms safety headroom)</text>
+
+  <line x1="788" y1="84" x2="788" y2="148" stroke="#ef4444" stroke-width="2"/>
+  <text x="720" y="164" fill="#fca5a5" font-family="Segoe UI, Inter, sans-serif" font-size="12" font-weight="700">1,000 ms Limit</text>
+
+  <!-- Legend Cards -->
+  <g font-family="Segoe UI, Inter, sans-serif" font-size="12">
+    <rect x="28" y="182" width="182" height="78" rx="10" fill="#162036" stroke="#38bdf8"/>
+    <text x="40" y="205" fill="#7dd3fc" font-weight="700">1. Endpointing: 250 ms</text>
+    <text x="40" y="224" fill="#cbd5e1">L2 wrist velocity &amp;</text>
+    <text x="40" y="242" fill="#cbd5e1">hand-drop settle trigger</text>
+
+    <rect x="222" y="182" width="182" height="78" rx="10" fill="#162036" stroke="#6366f1"/>
+    <text x="234" y="205" fill="#a5b4fc" font-weight="700">2. ONNX INT8: 1.2–40 ms</text>
+    <text x="234" y="224" fill="#cbd5e1">3.07 MB Dual-Head model</text>
+    <text x="234" y="242" fill="#cbd5e1">(1.23 ms PC / ~40 ms phone)</text>
+
+    <rect x="416" y="182" width="182" height="78" rx="10" fill="#162036" stroke="#f59e0b"/>
+    <text x="428" y="205" fill="#fde68a" font-weight="700">3. Grammar: &lt;5 ms</text>
+    <text x="428" y="224" fill="#cbd5e1">Deterministic template +</text>
+    <text x="428" y="242" fill="#cbd5e1">SOV &amp; Modality fusion</text>
+
+    <rect x="610" y="182" width="182" height="78" rx="10" fill="#162036" stroke="#10b981"/>
+    <text x="622" y="205" fill="#6ee7b7" font-weight="700">4. Offline TTS: &lt;60 ms</text>
+    <text x="622" y="224" fill="#cbd5e1">Pre-warmed local OS</text>
+    <text x="622" y="242" fill="#cbd5e1">SpeechSynthesis engine</text>
+  </g>
+</svg>
